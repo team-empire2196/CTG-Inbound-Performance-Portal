@@ -1,0 +1,20 @@
+{
+  "name": "Genex PLC - CTG Performance Portal",
+  "short_name": "Genex CTG",
+  "description": "Team performance portal for the Genex PLC CTG process",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#68267D",
+  "theme_color": "#68267D",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My Performance", "short_name": "Performance", "url": "./index.html#/perf", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Callback Input", "short_name": "Callback", "url": "./index.html#/callback", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

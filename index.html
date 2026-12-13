@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#68267D">
+<title>Genex PLC - CTG Performance Portal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css?v=2">
+</head>
+<body>
+<div id="app" class="app" hidden></div>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <div class="login-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <form id="loginForm" class="login-card" autocomplete="off" novalidate>
+    <img class="login-logo" src="assets/genex-logo-purple.png" alt="Genex">
+    <h1>Performance Portal</h1>
+    <p class="login-sub">Genex PLC &middot; CTG Process</p>
+    <label>Employee ID / Admin user
+      <input id="lgUser" name="user" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. 20309743" required>
+    </label>
+    <label>Password
+      <span class="pw"><input id="lgPass" name="pass" type="password" placeholder="Password" required><button type="button" id="lgShow" class="ghost" aria-label="Show password">Show</button></span>
+    </label>
+    <p id="lgErr" class="err" role="alert" hidden></p>
+    <button class="btn primary big" type="submit">Sign in</button>
+    <p class="login-note">Use your Employee ID and the password shared by your team.</p>
+  </form>
+</section>
+
+<!-- WELCOME (3 seconds, built by js/boot.js) -->
+<section id="welcome" class="welcome" hidden></section>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/cfb.min.js"></script>
+<script src="js/core/decrypt.js"></script>
+<script src="js/core/xlsx_mini.js"></script>
+<script src="js/core/build_core.js"></script>
+<script src="js/auth.js?v=2"></script>
+<script src="js/store.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+<script src="js/forms.js?v=2"></script>
+<script src="js/updater.js?v=2"></script>
+<script src="js/boot.js?v=2"></script>
+</body>
+</html>
