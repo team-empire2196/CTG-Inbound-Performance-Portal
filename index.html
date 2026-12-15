@@ -8,13 +8,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <div id="app" class="app" hidden></div>
 
 <!-- LOGIN -->
 <section id="login" class="login" hidden>
+  <button type="button" class="apk-top" data-apk>&#11015; APK</button>
   <div class="login-bg" aria-hidden="true"><i></i><i></i><i></i></div>
   <form id="loginForm" class="login-card" autocomplete="off" novalidate>
     <img class="login-logo" src="assets/genex-logo-purple.png" alt="Genex">
@@ -33,7 +34,7 @@
   </form>
 </section>
 
-<!-- WELCOME (3 seconds, built by js/boot.js) -->
+<!-- WELCOME (3 s admin / 5 s agent + supervisor, built by js/boot.js) -->
 <section id="welcome" class="welcome" hidden></section>
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -44,13 +45,14 @@
 <script src="js/core/decrypt.js"></script>
 <script src="js/core/xlsx_mini.js"></script>
 <script src="js/core/build_core.js"></script>
-<script src="js/auth.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
-<script src="js/forms.js?v=3"></script>
-<script src="js/sup.js?v=3"></script>
-<script src="js/audit.js?v=3"></script>
-<script src="js/updater.js?v=3"></script>
-<script src="js/boot.js?v=3"></script>
+<script src="js/auth.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/forms.js?v=5"></script>
+<script src="js/sup.js?v=5"></script>
+<script src="js/audit.js?v=5"></script>
+<script src="js/apk.js?v=5"></script>
+<script src="js/updater.js?v=5"></script>
+<script src="js/boot.js?v=5"></script>
 </body>
 </html>

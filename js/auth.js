@@ -7,7 +7,8 @@
 (function () {
   'use strict';
   var ADMINS = [
-    { user: 'ctg genex', hash: '8abc245b1865d64cfb194b6a951d69f0b6b0184d769f9431f0b9834707089fb5', name: 'Md Rakib Hossain', title: 'Operation Manager', style: 'exec' },
+    { user: 'rakib hossain', hash: '77d265294b996ee30ee7f6efc8438772e38af6bcb56f20da6c79bee14389a2e3', name: 'Md Rakib Hossain', title: 'Operation Manager', style: 'exec' },
+    { user: 'md mujibul islam', hash: '408bffe51d042b0a575b96a4b92c9ba7824837ac6385a8a6d3024f29493d0d8d', name: 'Md Mujibul Islam', title: 'Assistant Manager', style: 'exec' },
     { user: 'niloy', hash: '334dc3472b4c678986f9245ee974f6ba11483a41dcfe8d0ee4e6f6a38c69e2c3', name: 'Md Ariful Mowla Neloy', title: 'Creator', style: 'creator' },
   ];
   var AGENT_COMMON = '5f6c47e66e844c711fc8b14048a8e741cfec318dd3b4acaa09f4c0ee8e5889a5'; // hash of 'agent:' + common password

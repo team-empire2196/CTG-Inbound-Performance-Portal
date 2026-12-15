@@ -126,13 +126,15 @@
   /* ---------- shell ---------- */
   function buildShell() {
     var admin = G.user.role === 'admin', app = $('#app');
-    var navHtml = NAV[G.user.role].map(function (n) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span>' + n[1] + '</span></a>'; }).join('');
+    var SHORT = { 'My Performance': 'Performance', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Requirement': 'Roster', 'Audit Data': 'Audit' };
+    var navHtml = NAV[G.user.role].map(function (n) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span>' + (SHORT[n[1]] || n[1]) + '</span></a>'; }).join('');
     app.innerHTML =
       '<div class="topbar"></div><header class="hd"><div class="hd-r1">' +
       '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>' +
       '<img class="hd-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="hd-title"><b>CTG Performance</b>Genex PLC</div><span class="grow"></span>' +
       '<button class="icon-btn" id="btnTheme" title="Light / dark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>' +
       (admin ? '<button class="icon-btn" id="btnUpdate" title="Update Data (upload the two Excel files)">⇪<span class="lg-only">&nbsp;Update Data</span></button>' : '') +
+      '<button class="icon-btn apk-btn" data-apk title="Download the Android app (APK)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>APK</button>' +
       '</div><div class="hd-r2"><select id="selMonth" aria-label="Month"></select>' +
       (admin ? '<div class="seg" id="segProc"><button data-p="All">All</button><button data-p="Premium">Premium</button><button data-p="Mass">Mass</button></div>' +
         '' : '<span class="chip" style="background:rgba(255,255,255,.18);color:#fff" id="chipProc"></span>') +
@@ -232,12 +234,35 @@
       table([['#'], ['Team Leader'], ['Members', 'num'], ['Avg', 'num'], ['A–C', 'num']],
         rows.map(function (r, i) { return '<tr class="clk" data-go="#/tl/' + enc(r.tl) + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.tl) + '</b><br><span class="sm mut">' + r.proc + (r.ojt ? ' · ' + r.ojt + ' OJT' : '') + '</span><br><span class="sm">A+ <b>' + (r.c['A+'] || 0) + '</b> · A <b>' + (r.c.A || 0) + '</b> · B <b>' + (r.c.B || 0) + '</b> · C <b>' + (r.c.C || 0) + '</b> · D <b class="' + (r.d ? 'tag-r' : '') + '">' + r.d + '</b></span></td><td class="num">' + r.n + '</td><td class="num"><b>' + n2(r.avg) + '</b></td><td class="num"><b class="tag-g">' + r.ac + '</b></td></tr>'; })) + '</div>';
   }
+
+  /* ---------- pie (donut) charts: plain SVG, no library ---------- */
+  var CAT_COL = { 'A+': '#8dc63f', 'A': '#26c2d9', 'B': '#7d3a94', 'C': '#e0a100', 'D': '#d4424e' };
+  function donut(title, items, centerLabel) {
+    var tot = items.reduce(function (s, i) { return s + i.v; }, 0), off = 25, segs = '', leg = '';
+    items.forEach(function (i) {
+      var pc = tot ? i.v / tot * 100 : 0;
+      if (i.v > 0) { segs += '<circle class="pie-seg" r="15.9155" cx="21" cy="21" fill="none" stroke="' + i.c + '" stroke-width="7" stroke-dasharray="' + pc.toFixed(3) + ' ' + (100 - pc).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '"><title>' + esc(i.l) + ': ' + i.v + '</title></circle>'; off -= pc; }
+      leg += '<li><i style="background:' + i.c + '"></i><span>' + esc(i.l) + '</span><b>' + i.v + '</b><em>' + (tot ? Math.round(i.v / tot * 100) : 0) + '%</em></li>';
+    });
+    return '<div class="card glass pie-card"><h3>' + esc(title) + '</h3><div class="pie-row"><svg class="pie" viewBox="0 0 42 42" role="img" aria-label="' + esc(title) + '"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="rgba(125,58,148,.12)" stroke-width="7"/><g>' + segs + '</g>' +
+      '<text x="21" y="21.2" text-anchor="middle" class="pie-n">' + tot + '</text><text x="21" y="26.2" text-anchor="middle" class="pie-s">' + esc(centerLabel || 'total') + '</text></svg><ul class="pie-leg">' + leg + '</ul></div></div>';
+  }
+  function pies(L, byTl) {
+    var reg = L.filter(function (a) { return !isOjt(a) && a.cat; }), cnt = {}, h = '';
+    ['A+', 'A', 'B', 'C', 'D'].forEach(function (c) { cnt[c] = 0; }); reg.forEach(function (a) { if (cnt[a.cat] != null) cnt[a.cat]++; });
+    h += donut('Category split (regular agents)', ['A+', 'A', 'B', 'C', 'D'].map(function (c) { return { l: c, v: cnt[c], c: CAT_COL[c] }; }), 'agents');
+    var pal = ['#68267d', '#26c2d9', '#8dc63f', '#e0a100', '#d4424e', '#0e8fa3', '#7d3a94', '#8a8d91'], items;
+    if (!byTl) { var m = {}; L.forEach(function (a) { m[a.tl] = (m[a.tl] || 0) + 1; }); items = Object.keys(m).sort().map(function (t, i) { return { l: t, v: m[t], c: pal[i % pal.length] }; }); h += donut('Agents per Team Leader', items, 'agents'); }
+    else { var ok = 0, d = 0, nd = 0, oj = 0; L.forEach(function (a) { if (isOjt(a)) oj++; else if (a.noDuty || a.final == null) nd++; else if (a.cat === 'D') d++; else ok++; }); h += donut('Team mix', [{ l: 'A to C', v: ok, c: '#1f9d6b' }, { l: 'D', v: d, c: '#d4424e' }, { l: 'OJT', v: oj, c: '#26c2d9' }, { l: 'No score', v: nd, c: '#8a8d91' }], 'agents'); }
+    return '<div class="pies">' + h + '</div>';
+  }
+
   function pageOverview() {
     var L = agentsFor(G.proc), reg = L.filter(function (a) { return !isOjt(a); });
     var best = reg.filter(function (a) { return a.final != null; }).sort(function (a, b) { return b.final - a.final; });
     var h = '<div class="page-title"><h2>Team Overview</h2><span class="chip p">' + (G.proc === 'All' ? 'Premium + Mass' : G.proc) + '</span><span class="chip">' + L.length + ' agents</span><span class="chip c">' + esc(monthLabel(G.month)) + '</span></div>';
     h += dataNote() + '<p class="sm mut">Tap any card to see the Team Leaders’ score for it, then a Team Leader to see the agents, then an agent for the full performance.</p>';
-    h += ovCards(L, '');
+    h += pies(L, false) + ovCards(L, '');
     h += '<div class="sp"></div><div class="card"><h3>🏆 Top 5 leaderboard <button class="btn sm ghost" data-go="#/t/final" style="float:right">By team leader</button></h3><div class="list">' +
       best.slice(0, 5).map(function (a, i) { return '<button class="pitem" data-open-agent="' + a.eid + '"><b style="width:22px;color:var(--p6)">' + (i + 1) + '</b>' + av(a, 'sm') + '<span class="t"><b>' + esc(a.name) + '</b><span class="sm mut">' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + '</span></span><span class="chip g">' + n2(a.final) + ' · ' + esc(a.cat) + '</span></button>'; }).join('') + '</div></div>';
     h += tlRanking(L);
@@ -251,7 +276,7 @@
     var h = '<div class="page-title">' + back('#/overview') + '<h2>' + esc(tl) + '</h2><span class="chip p">' + esc(L[0].process) + '</span><span class="chip c">' + esc(monthLabel(G.month)) + '</span></div>';
     h += stats([['Members', st.n], ['Avg final', n2(st.avg)], ['In A–C', '<span class="tag-g">' + st.ac + '</span>'], ['In D', '<span class="' + (st.d ? 'tag-r' : '') + '">' + st.d + '</span>'], ['OJT', st.ojt]]);
     h += '<p class="sm mut">A+ ' + (st.c['A+'] || 0) + ' · A ' + (st.c.A || 0) + ' · B ' + (st.c.B || 0) + ' · C ' + (st.c.C || 0) + ' · D ' + st.d + ' (regular agents)</p>';
-    h += ovCards(L, tl);
+    h += pies(L, true) + ovCards(L, tl);
     h += '<div class="sp"></div><div class="card"><h3>Agents of ' + esc(tl) + '</h3><div class="list">' + ranked.map(function (a, i) {
       return '<button class="pitem" data-open-agent="' + a.eid + '"><b style="width:22px;color:var(--p6)">' + (i + 1) + '</b>' + av(a, 'sm') + '<span class="t"><b>' + esc(a.name) + '</b><span class="sm mut">' + a.eid + (isOjt(a) ? ' · OJT' : '') + (a.rw ? ' · from raw sheets' : '') + '</span></span><span class="chip ' + (a.final == null ? '' : 'g') + '">' + (a.final == null ? (a.noDuty ? 'No duty' : '–') : n2(a.final) + ' · ' + esc(a.cat)) + '</span></button>';
     }).join('') + '</div></div>';

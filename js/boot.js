@@ -43,7 +43,7 @@
     var g = greeting(), L = G.db.agents, reg = L.filter(function (x) { return !G.isOjt(x) && x.final != null; });
     var avg = reg.length ? reg.reduce(function (s, x) { return s + x.final; }, 0) / reg.length : 0, mon = G.monthLabel(G.db.month).split(' ')[0];
     function stat(l, v) { return '<div><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
-    var cn = G.cfg.creditName || 'Md Ariful Islam Niloy', cr = G.cfg.creditRole || 'Senior Executive';
+    var cn = G.cfg.creditName || 'Md Ariful Mowla Neloy', cr = G.cfg.creditRole || 'Senior Executive';
     var html = '<div class="w-fx" aria-hidden="true">' + (kind === 'creator' ? '<canvas></canvas><i class="w-flare"></i>' : '<i class="w-ring"></i><i class="w-ring"></i><i class="w-ring"></i>') + '</div><div class="w-box">';
     if (kind === 'agent') {
       html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(a.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
@@ -64,12 +64,13 @@
         '<h2 class="w-name">' + letters(user.name, .7) + '</h2><div class="w-role">★ Creator of this portal ★</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
         '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
     }
-    // the "Made By" credit is shown on the agents' and supervisors' welcome page, never for the two admin logins
-    html += '</div>' + (kind === 'agent' || kind === 'sup' ? '<div class="w-credit"><b>Made By : ' + esc(cn) + '</b><span>Role : ' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i></i></div>';
+    // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
+    var secs = kind === 'agent' || kind === 'sup' ? 5 : 3;
+    html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
     el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind); el.innerHTML = html; show('welcome');
     var stop = kind === 'creator' && !reduce ? sparks($('canvas', el)) : null, finished = false, timer;
     function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }
-    el.onclick = fin; timer = setTimeout(fin, 3000);
+    el.onclick = fin; timer = setTimeout(fin, secs * 1000);
   }
 
   function enter(user, withWelcome) {
