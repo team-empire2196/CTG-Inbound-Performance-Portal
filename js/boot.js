@@ -39,7 +39,7 @@
   }
   function welcome(user, done) {
     var el = $('#welcome'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var a = user.role === 'agent' ? G.byEid[user.eid] : null, kind = a ? 'agent' : (user.style === 'creator' ? 'creator' : 'exec');
+    var a = user.role === 'agent' ? G.byEid[user.eid] : null, kind = a ? 'agent' : user.role === 'supervisor' ? 'sup' : (user.style === 'creator' ? 'creator' : 'exec');
     var g = greeting(), L = G.db.agents, reg = L.filter(function (x) { return !G.isOjt(x) && x.final != null; });
     var avg = reg.length ? reg.reduce(function (s, x) { return s + x.final; }, 0) / reg.length : 0, mon = G.monthLabel(G.db.month).split(' ')[0];
     function stat(l, v) { return '<div><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
@@ -49,6 +49,12 @@
       html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(a.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
         '<h2 class="w-name">' + letters(a.name, .55) + '</h2><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
         '<div class="w-stats">' + stat('Final score', G.n2(a.final)) + stat('Category', a.cat || '–') + stat('Month', mon) + '</div>';
+    } else if (kind === 'sup') {
+      var team = L.filter(function (x) { return G.norm(x.tl) === G.norm(user.name); }), tr = team.filter(function (x) { return !G.isOjt(x) && x.final != null; });
+      var tavg = tr.length ? tr.reduce(function (s, x) { return s + x.final; }, 0) / tr.length : null;
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(user.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
+        '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">Supervisor · CTG Operations</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
+        '<div class="w-stats">' + stat('Team members', team.length) + stat('Team avg final', G.n2(tavg)) + stat('Month', mon) + '</div>';
     } else if (kind === 'exec') {
       html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-line"></div><div class="w-eyebrow">Welcome</div>' +
         '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">' + esc(user.title) + '</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + ' — Genex PLC · CTG Operations</p>' +
@@ -58,9 +64,9 @@
         '<h2 class="w-name">' + letters(user.name, .7) + '</h2><div class="w-role">★ Creator of this portal ★</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
         '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
     }
-    // the "Made By" credit is shown ONLY on the agents' welcome page (never for the two admin logins)
-    html += '</div>' + (kind === 'agent' ? '<div class="w-credit"><b>Made By : ' + esc(cn) + '</b><span>Role : ' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i></i></div>';
-    el.className = 'welcome w-' + kind; el.innerHTML = html; show('welcome');
+    // the "Made By" credit is shown on the agents' and supervisors' welcome page, never for the two admin logins
+    html += '</div>' + (kind === 'agent' || kind === 'sup' ? '<div class="w-credit"><b>Made By : ' + esc(cn) + '</b><span>Role : ' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i></i></div>';
+    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind); el.innerHTML = html; show('welcome');
     var stop = kind === 'creator' && !reduce ? sparks($('canvas', el)) : null, finished = false, timer;
     function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }
     el.onclick = fin; timer = setTimeout(fin, 3000);
@@ -68,12 +74,18 @@
 
   function enter(user, withWelcome) {
     G.user = user;
+    if (user.role === 'supervisor') {
+      var okSup = G.supNames().filter(function (n) { return G.norm(n) === G.norm(user.name); })[0];
+      if (!okSup) { GxAuth.clear(); G.user = null; show('login'); showErr('This supervisor name is not in the data.'); return; }
+      GxStore.setSupervisor(okSup, user.key); user.name = okSup;
+    }
     if (user.role === 'agent' && !G.byEid[user.eid]) { GxAuth.clear(); G.user = null; show('login'); showErr('This Employee ID is not in the ' + G.monthLabel(G.db.month) + ' data.'); return; }
     var start = function () { show('app'); G.buildShell(); if (!location.hash || location.hash === '#') location.hash = '#/' + G.homeId(); else G.renderView(); };
     if (withWelcome) welcome(user, start); else start();
   }
   function showErr(m) { var e = $('#lgErr'); e.textContent = m; e.hidden = !m; }
 
+  var SUPMODE = document.body.dataset.mode === 'supervisor';
   async function boot() {
     try { var th = localStorage.getItem('gx_theme'); G.setTheme(th || 'light'); } catch (e) { G.setTheme('light'); }
     try { G.cfg = await G.fetchJson('config.json'); } catch (e) { G.cfg = {}; }
@@ -90,8 +102,11 @@
     $('#loginForm').onsubmit = async function (ev) {
       ev.preventDefault(); showErr('');
       var u = $('#lgUser').value, p = $('#lgPass').value, btn = this.querySelector('button[type=submit]'); btn.disabled = true;
-      var r = await GxAuth.login(u, p); btn.disabled = false;
-      if (!r) { showErr('Wrong ID or password. Please try again.'); return; }
+      var r = SUPMODE ? await GxAuth.loginSupervisor(u, p, G.supNames()) : await GxAuth.login(u, p); btn.disabled = false;
+      if (!r) {
+        var isSup = !SUPMODE && G.supNames().some(function (n) { return G.norm(n) === G.norm(u); });
+        showErr(isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.'); return;
+      }
       GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
     };
     window.addEventListener('hashchange', function () { if (G.user) G.renderView(); });

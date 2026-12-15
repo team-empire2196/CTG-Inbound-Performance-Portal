@@ -75,7 +75,9 @@
         var bytes = await GxDecrypt.decryptOffice(new Uint8Array(await job[1].arrayBuffer()), pw, null);
         log('Reading sheets…');
         var wb = await GxXlsx.open(bytes); bytes = null;
-        var built = await GxBuild.buildProcess(wb, { process: job[0], fileName: job[1].name, log: log });
+        var skipEids = {}, known = ((dash && dash.agents) || []).slice(); builtList.forEach(function (b) { known = known.concat(b.agents); });
+        known.forEach(function (a) { if (!a.rw && a.process !== job[0]) skipEids[a.eid] = 1; });
+        var built = await GxBuild.buildProcess(wb, { process: job[0], fileName: job[1].name, skipEids: skipEids, log: log });
         log(GxBuild.verificationText(built));
         builtList.push(built); months[built.month] = 1;
       }

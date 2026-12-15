@@ -245,3 +245,22 @@ details.card summary{cursor:pointer;font-weight:700}
 .w-flare{position:absolute;left:-30%;top:36%;width:160%;height:3px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);opacity:0;animation:wFlare 1.6s .3s ease-out both;filter:blur(1px)}
 @keyframes wFlare{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}100%{opacity:0;transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.welcome *,.welcome{animation-duration:.01s!important;animation-delay:0s!important}.w-bar i{animation:none;width:100%}}
+
+/* ---------- round 2: TL/Agent header row, supervisor pages, audit ---------- */
+.hd-r3{margin-top:6px}.hd-r3 select{flex:1 1 140px;min-width:0}
+@media(max-width:400px){.hd-r2{gap:6px}.hd select{padding:6px 8px;font-size:13px}}
+.tw tr.tot td{font-weight:700;background:var(--soft);border-top:2px solid var(--line)}
+.au-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.au-filter select,.au-filter input{flex:1 1 150px;min-width:0;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+details.au-d{border-top:1px solid var(--line);padding:8px 0}
+details.au-d:first-of-type{border-top:0}
+details.au-d summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none}
+details.au-d summary::-webkit-details-marker{display:none}
+.au-rk{flex:0 0 26px;height:26px;border-radius:50%;background:var(--p6);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.au-nm{flex:1;min-width:0}
+.sc-auto{font-size:13px}
+.page-title .back{border:0;background:transparent;color:var(--p6);font-weight:700;cursor:pointer;padding:6px 0}
+:root[data-theme=dark] .page-title .back{color:var(--cy)}
+.tw td.num,.tw th.num{padding-left:6px;padding-right:6px}
+.banner>div{min-width:0}
+.banner ul.rwn{margin:6px 0 0;padding-left:18px}.banner ul.rwn li{margin:2px 0}

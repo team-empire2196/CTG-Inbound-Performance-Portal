@@ -137,7 +137,59 @@
       for (var i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
       return rows;
     }
-    return { sheets: sheets, sheetNames: sheets.map(function (s) { return s.name; }), readSheet: readSheet };
+    /* scanSheet: STREAMING reader for very big sheets (e.g. 1,000,000 raw rows). The sheet is decompressed in small
+     * chunks and handed to onRow(rowNumber, cells) one row at a time, so memory stays small.
+     *   opts.cols       zero-based column indexes to decode (others are skipped = faster). Default: all.
+     *   opts.onProgress called with 0..100 now and then.
+     * onRow may return false to stop early. */
+    function scanSheet(name, onRow, opts) {
+      opts = opts || {};
+      var sh = sheets.filter(function (s) { return s.name === name; })[0];
+      if (!sh) return Promise.reject(new Error('Sheet not found: ' + name));
+      var f = zip.file(sh.path);
+      if (!f || !f.internalStream) return Promise.reject(new Error('Streaming is not available in this browser build.'));
+      var want = null;
+      if (opts.cols) { want = {}; opts.cols.forEach(function (c) { want[c] = 1; }); }
+      return new Promise(function (resolve, reject) {
+        var buf = '', stopped = false, lastPct = -1;
+        var rre = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g;
+        var cre2 = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+        function handle(xml) {
+          rre.lastIndex = 0; var rm;
+          while (!stopped && (rm = rre.exec(xml))) {
+            if (rm[1] === undefined) continue;
+            var rn = null, cells = [], cm;
+            cre2.lastIndex = 0;
+            while ((cm = cre2.exec(rm[1]))) {
+              var a = cm[1], body = cm[2]; if (body === undefined) continue;
+              var ref = /\br="([A-Z]+)(\d+)"/.exec(a); if (!ref) continue;
+              var ci = colIndex(ref[1]); if (rn == null) rn = parseInt(ref[2], 10);
+              if (want && !want[ci]) continue;
+              var tm = /\bt="([^"]*)"/.exec(a), t = tm ? tm[1] : 'n', sm = /\bs="(\d+)"/.exec(a), val = null;
+              if (t === 'inlineStr') { var tt = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(body); val = tt ? unesc(tt[1]) : ''; }
+              else {
+                var vm = /<v>([\s\S]*?)<\/v>/.exec(body); if (!vm) continue; var v = vm[1];
+                if (t === 's') val = sst[parseInt(v, 10)]; else if (t === 'str') val = unesc(v); else if (t === 'b') val = v === '1'; else if (t === 'e') val = null;
+                else { var nn = parseFloat(v); val = nn; var cls = sm ? xfClass[parseInt(sm[1], 10)] : null; if (cls && isFinite(nn)) { var ser = is1904 ? nn + 1462 : nn; val = cls === 'd' ? fmtDate(ser, false) : fmtTime(nn); } }
+              }
+              cells[ci] = val;
+            }
+            if (rn == null) { var rr0 = /\br="(\d+)"/.exec(rm[0]); rn = rr0 ? parseInt(rr0[1], 10) : 0; }
+            if (onRow(rn, cells) === false) { stopped = true; }
+          }
+        }
+        var st = f.internalStream('string');
+        st.on('data', function (chunk, meta) {
+          if (stopped) return;
+          buf += chunk;
+          var i = buf.lastIndexOf('</row>');
+          if (i >= 0) { var part = buf.slice(0, i + 6); buf = buf.slice(i + 6); handle(part); }
+          if (stopped) { st.pause(); resolve(); return; }
+          if (opts.onProgress && meta && meta.percent != null) { var pc = Math.floor(meta.percent / 10) * 10; if (pc !== lastPct) { lastPct = pc; opts.onProgress(pc); } }
+        }).on('error', function (e) { reject(e); }).on('end', function () { if (!stopped) { handle(buf); } resolve(); }).resume();
+      });
+    }
+    return { sheets: sheets, sheetNames: sheets.map(function (s) { return s.name; }), readSheet: readSheet, scanSheet: scanSheet };
   }
 
   return { open: open, fmtDate: fmtDate, fmtTime: fmtTime };

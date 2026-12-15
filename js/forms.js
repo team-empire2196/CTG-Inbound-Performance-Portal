@@ -3,7 +3,7 @@
   'use strict';
   var G = window.GX, S = window.GxStore, esc = G.esc, $ = G.$, $$ = G.$$, toast = G.toast;
   var SHIFTS = ['07:00-16:00', '08:00-17:00', '09:00-17:00', '12:00-21:00', '14:00-23:00', '15:00-23:00', '16:00-23:00', '17:00-23:00', '18:00-00:00', 'Night (21:00-07:00)', 'DayOff'];
-  var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
+  var SUPERVISORS = G.SUPERVISORS;
   var ADJ_TYPES = ['Only Login Adjustment', 'Only Logout Adjustment', 'Only Lag Adjustment', 'Login Adherence + Lag Adjustment', 'Logout Adjustment + Lag Adjustment'];
   var OBS = ['CE Observation', 'Empathy Fail Call Observation', 'Invalid Complaint Observation', 'DKB Absent Observation'];
 
@@ -29,41 +29,21 @@
     if (bad) toast('Please fill the highlighted fields', 'err'); return !bad;
   }
   function stampAgent(a) { return { eid: a.eid, agentName: a.name, tl: a.tl }; }
+  // shared with sup.js (supervisor pages + admin dashboards)
+  G.F = { opts: opts, fld: fld, storeBanner: storeBanner, ensureKey: ensureKey, errBox: errBox, nowLocal: nowLocal, validate: validate, SHIFTS: SHIFTS, ADJ_TYPES: ADJ_TYPES, OBS: OBS };
 
-  /* =============== CALLBACK =============== */
-  var cbType = '24h', cbFilter = 'all', cbAgent = '';
+  /* =============== CALLBACK (agents: only the 24 Hours Callback request) =============== */
   G.pages.callback = function () {
-    var admin = G.user.role === 'admin';
-    var h = '<div class="page-title"><h2>Pending Callback Input</h2></div>' + storeBanner();
-    if (admin) { setTimeout(loadCbList, 0); return h + '<div id="cbAdmin"><div class="empty">Loading…</div></div>'; }
+    if (G.user.role !== 'agent') return G.sup.callHub();
     var a = G.cur();
-    return h + '<div class="card"><div class="chips" id="cbChips" style="margin-bottom:12px"><button class="fchip ' + (cbType === '24h' ? 'on' : '') + '" data-cbt="24h">24 Hours Callback</button><button class="fchip ' + (cbType === 'supervisor' ? 'on' : '') + '" data-cbt="supervisor">Supervisor Callback</button></div>' +
+    return '<div class="page-title"><h2>24 Hours Callback Request</h2></div>' + storeBanner() + '<div class="card">' +
       '<form class="f" id="cbForm" novalidate>' +
       fld('Customer number', '<input id="cbNum" inputmode="tel" placeholder="01XXXXXXXXX">') + fld('Customer name', '<input id="cbName" placeholder="Name">') +
       fld('Issue', '<textarea id="cbIssue" placeholder="What does the customer need?"></textarea>', true) +
       fld('Due date & time', '<input id="cbDue" type="datetime-local" value="' + nowLocal(24) + '">') +
-      '<div id="cbSup" ' + (cbType === 'supervisor' ? '' : 'hidden') + '>' + fld('Supervisor name', '<select id="cbSupSel">' + opts(SUPERVISORS, '', 'Choose supervisor') + '</select>', true) + '</div>' +
       fld('Notes', '<textarea id="cbNotes" placeholder="Optional"></textarea>') +
-      '<button class="btn primary big" type="submit">Submit callback</button></form><p class="sm mut">You can submit new callbacks here. The list is only visible to admins.</p></div>';
+      '<button class="btn primary big" type="submit">Submit callback request</button></form><p class="sm mut">Only the admin and your supervisor (' + esc(a.tl) + ') can see what you submit here.</p></div>';
   };
-  async function loadCbList() {
-    var box = $('#cbAdmin'); if (!box) return;
-    if (!(await ensureKey())) { box.innerHTML = '<div class="banner">Admin key needed to see callbacks.</div>'; return; }
-    try {
-      var rows = await S.list('cb', { admin: true });
-      rows.sort(function (a, b) { return String(a.due || '').localeCompare(String(b.due || '')); });
-      var now = nowLocal(0), agents = {}; rows.forEach(function (r) { agents[r.eid] = r.agentName; });
-      var vis = rows.filter(function (r) { return (cbFilter === 'all' || (cbFilter === '24h' && r.cbType === '24h') || (cbFilter === 'supervisor' && r.cbType === 'supervisor')) && (!cbAgent || String(r.eid) === cbAgent); });
-      box.innerHTML = '<div class="chips" style="margin-bottom:10px">' + [['all', 'All'], ['24h', '24 Hours'], ['supervisor', 'Supervisor']].map(function (f) { return '<button class="fchip ' + (cbFilter === f[0] ? 'on' : '') + '" data-cbf="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
-        '<select id="cbAg" style="padding:7px 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"><option value="">All agents</option>' + Object.keys(agents).map(function (e) { return '<option value="' + e + '"' + (e === cbAgent ? ' selected' : '') + '>' + esc(agents[e]) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="stat-row"><div class="stat"><b>' + vis.length + '</b><span>Pending</span></div><div class="stat"><b class="tag-r">' + vis.filter(function (r) { return r.due && r.due < now; }).length + '</b><span>Overdue</span></div></div>' +
-        '<div class="list">' + (vis.map(function (r) {
-          var over = r.due && r.due < now;
-          return '<div class="item ' + (over ? 'bad' : 'warn') + '"><div class="top"><div><b>' + esc(r.name || 'Customer') + '</b> · <a href="tel:' + esc(r.customer) + '">📞 ' + esc(r.customer || 'no number') + '</a><br><span class="sm mut">By ' + esc(r.agentName) + ' (' + esc(r.eid) + ') · TL ' + esc(r.tl || '') + '</span></div><div><span class="chip ' + (r.cbType === 'supervisor' ? 'p' : 'c') + '">' + (r.cbType === 'supervisor' ? 'Supervisor' : '24 Hours') + '</span> ' + (over ? '<span class="chip r">Overdue</span>' : '') + '</div></div>' +
-            '<p>' + esc(r.issue) + '</p><p class="sm mut">Due ' + esc(String(r.due || '').replace('T', ' ')) + (r.supervisor ? ' · Supervisor: ' + esc(r.supervisor) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</p><div class="row" style="margin-top:8px"><button class="btn danger sm" data-cbdel="' + esc(r.id) + '">Done - Delete</button></div></div>';
-        }).join('') || '<div class="empty card">No pending callback 🎉</div>') + '</div><p class="sm mut">⚠️ Callbacks contain full customer numbers. Use a private deployment for this portal.</p>';
-    } catch (e) { box.innerHTML = errBox(e); }
-  }
 
   /* =============== OBSERVATION =============== */
   var obOption = OBS[0], obDrill = '';
@@ -74,8 +54,8 @@
     return a.dk.filter(function (x) { return x[1] === 'A'; }).map(function (x) { return { key: x[0], title: 'Absent on ' + G.dlong(x[0]), body: 'DKB absent' }; });
   }
   G.pages.observe = function () {
-    var admin = G.user.role === 'admin', a = G.cur();
-    var h = '<div class="page-title"><h2>Agent Observation</h2></div>' + storeBanner() +
+    var admin = G.user.role !== 'agent', a = G.cur();
+    var h = '<div class="page-title"><h2>Agent Observation</h2>' + (G.user.role === 'supervisor' ? '<span class="chip p">Team ' + esc(G.user.name) + '</span>' : '') + '</div>' + storeBanner() +
       '<div class="chips" style="margin-bottom:12px">' + OBS.map(function (o) { return '<button class="fchip ' + (o === obOption ? 'on' : '') + '" data-obo="' + esc(o) + '">' + esc(o.replace(' Observation', '')) + '</button>'; }).join('') + '</div>';
     if (admin) { setTimeout(loadObAdmin, 0); return h + '<div id="obBox"><div class="empty">Loading…</div></div>'; }
     setTimeout(function () { loadObAgent(a); }, 0);
@@ -95,11 +75,12 @@
   }
   async function loadObAdmin() {
     var box = $('#obBox'); if (!box) return;
-    if (!(await ensureKey())) { box.innerHTML = '<div class="banner">Admin key needed.</div>'; return; }
+    var sup = G.user.role === 'supervisor';
+    if (!sup && !(await ensureKey())) { box.innerHTML = '<div class="banner">Admin key needed.</div>'; return; }
     try {
-      var month = G.db.month, rows = await S.list('ob', { admin: true, filters: { month: month } });
+      var month = G.db.month, rows = await S.list('ob', sup ? { sup: true, filters: { month: month } } : { admin: true, filters: { month: month } });
       var done = {}; rows.forEach(function (r) { if (r.option === obOption) done[r.eid + '|' + r.itemKey] = r; });
-      var cov = G.agentsFor(G.proc).map(function (a) { var its = itemsFor(a, obOption); return { a: a, items: its, obs: its.filter(function (i) { return done[a.eid + '|' + i.key]; }).length }; }).filter(function (c) { return c.items.length; });
+      var cov = (sup ? G.teamOf(G.user.name) : G.agentsFor(G.proc)).map(function (a) { var its = itemsFor(a, obOption); return { a: a, items: its, obs: its.filter(function (i) { return done[a.eid + '|' + i.key]; }).length }; }).filter(function (c) { return c.items.length; });
       var tot = cov.reduce(function (s, c) { return s + c.items.length; }, 0), ob = cov.reduce(function (s, c) { return s + c.obs; }, 0);
       var h = '<div class="stat-row"><div class="stat"><b>' + tot + '</b><span>Items</span></div><div class="stat"><b class="tag-g">' + ob + '</b><span>Observed</span></div><div class="stat"><b class="tag-r">' + (tot - ob) + '</b><span>Pending</span></div></div>';
       if (obDrill && G.byEid[obDrill]) {
@@ -148,7 +129,7 @@
       '<div class="f2">' + fld('কোন টাইম থেকে (From time)', '<input id="adFrom" type="time">', true) + fld('কোন টাইম পর্যন্ত (End time)', '<input id="adTo" type="time">', true) + '</div>' +
       fld('কতটুকু এডজাস্টমেন্ট লাগবে / How much adjustment needed (minutes)', '<input id="adMin" type="number" min="0" inputmode="numeric" placeholder="auto from the two times">', true) +
       '<p class="hint" style="margin:-6px 0 0;font-size:12px" class="mut">কোন টাইম থেকে কোন টাইম পর্যন্ত এডজাস্টমেন্ট লাগবে / From which time to which time adjustment needed</p>' +
-      fld('Floor Supervisor Name', '<select id="adSup">' + opts(SUPERVISORS, '', 'Choose supervisor') + '</select>', true) +
+      fld('Floor Supervisor Name', '<select id="adSup">' + opts(SUPERVISORS, a.tl, 'Choose supervisor') + '</select>', true) +
       '<button class="btn primary big" type="submit">Submit adjustment</button></form></div><div class="sp"></div><div class="card"><h3>My recent submissions</h3><div id="adHist" class="list"><div class="empty">Loading…</div></div></div>';
     prefillAdj(); markAdjReq(); loadAdjHist(a);
   }
@@ -204,7 +185,9 @@
         rows = rows.filter(function (r) { return inScope[r.eid]; }); rows.forEach(function (r) { (by[r.shift] = by[r.shift] || []).push(r); });
         var sub = {}; rows.forEach(function (r) { sub[r.eid] = 1; });
         var miss = L.filter(function (a) { return !sub[a.eid]; });
+        G.sup.setRedraw(loadRequests);
         box.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sm mut">Date <input type="date" id="rqDate" value="' + rqDate + '" style="padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label><span class="chip c">' + rows.length + ' submitted</span><span class="chip r">' + miss.length + ' not submitted</span></div>' +
+          G.sup.rosterBySup(rows, rqDate, false) + '<div class="sp"></div>' +
           '<div class="grid">' + SHIFTS.map(function (s) { return '<div class="mcard" style="cursor:default"><span class="lb">' + esc(s) + '</span><span class="vl">' + (by[s] || []).length + '</span></div>'; }).join('') + '</div><div class="sp"></div>' +
           SHIFTS.filter(function (s) { return by[s]; }).map(function (s) { return '<div class="card" style="margin-bottom:10px"><h3>' + esc(s) + ' <span class="chip p">' + by[s].length + '</span></h3>' + by[s].map(function (r) { return '<span class="chip" style="margin:2px">' + esc(r.agentName) + ' · ' + esc(r.eid) + '</span>'; }).join('') + '</div>'; }).join('') +
           '<div class="card"><h3>Not submitted yet (' + miss.length + ')</h3>' + (miss.map(function (a) { return '<span class="chip r" style="margin:2px">' + esc(a.name) + ' · ' + a.eid + '</span>'; }).join('') || 'Everyone has submitted 🎉') + '</div>';
@@ -238,19 +221,13 @@
   /* =============== one delegated handler for all form actions =============== */
   document.addEventListener('click', async function (e) {
     var t = e.target, el;
-    if ((el = t.closest('[data-cbt]'))) { cbType = el.dataset.cbt; G.renderView(); return; }
-    if ((el = t.closest('[data-cbf]'))) { cbFilter = el.dataset.cbf; loadCbList(); return; }
-    if ((el = t.closest('[data-cbdel]'))) {
-      if (!confirm('Mark as done and delete this callback?')) return;
-      try { await S.del('cb', el.dataset.cbdel); toast('Deleted', 'ok'); loadCbList(); } catch (er) { toast(er.message, 'err'); } return;
-    }
     if ((el = t.closest('[data-obo]'))) { obOption = el.dataset.obo; obDrill = ''; G.renderView(); return; }
     if ((el = t.closest('[data-obdrill]'))) { obDrill = el.dataset.obdrill; loadObAdmin(); return; }
     if ((el = t.closest('[data-obsub]'))) {
       var box = $('#obBox'), it = box._items[+el.dataset.obsub], ta = $('[data-ob="' + el.dataset.obsub + '"]'), a = G.cur();
       if (!ta.value.trim()) { ta.closest('.f').classList.add('bad'); toast('Write your observation first', 'err'); return; }
       el.disabled = true;
-      try { var r = await S.add('ob', { eid: a.eid, agentName: a.name, option: obOption, itemKey: it.key, itemSummary: it.title, month: G.db.month, observation: ta.value.trim() }); toast(r.updated ? 'Observation updated' : 'Observation submitted', 'ok'); loadObAgent(a); }
+      try { var r = await S.add('ob', { eid: a.eid, agentName: a.name, tl: a.tl, option: obOption, itemKey: it.key, itemSummary: it.title, month: G.db.month, observation: ta.value.trim() }); toast(r.updated ? 'Observation updated' : 'Observation submitted', 'ok'); loadObAgent(a); }
       catch (er) { toast(er.message, 'err'); el.disabled = false; } return;
     }
     if ((el = t.closest('[data-tile]'))) { reqTile = el.dataset.tile; G.renderView(); return; }
@@ -264,7 +241,6 @@
     var t = e.target;
     if (t.id === 'rqDate') { rqDate = t.value; loadRequests(); }
     if (t.id === 'adjSup') { adjSup = t.value; loadRequests(); }
-    if (t.id === 'cbAg') { cbAgent = t.value; loadCbList(); }
     if (t.id === 'adType') markAdjReq();
     if (t.id === 'adDate') prefillAdj();
     if (t.id === 'adFrom' || t.id === 'adTo') calcMin();
@@ -274,20 +250,20 @@
     var f = e.target; if (!f.id || !G.user) return; var a = G.cur();
     if (f.id === 'cbForm') {
       e.preventDefault();
-      if (!validate(f, ['cbIssue'].concat(cbType === 'supervisor' ? ['cbSupSel'] : []))) return;
+      if (!validate(f, ['cbIssue'])) return;
       var b = f.querySelector('button[type=submit]'); b.disabled = true;
-      try { await S.add('cb', Object.assign(stampAgent(a), { cbType: cbType, customer: $('#cbNum').value.trim(), name: $('#cbName').value.trim(), issue: $('#cbIssue').value.trim(), due: $('#cbDue').value, supervisor: cbType === 'supervisor' ? $('#cbSupSel').value : '', notes: $('#cbNotes').value.trim() })); toast('Callback submitted ✔', 'ok'); f.reset(); $('#cbDue').value = nowLocal(24); }
+      try { await S.add('cb', Object.assign(stampAgent(a), { cbType: '24h', customer: $('#cbNum').value.trim(), name: $('#cbName').value.trim(), issue: $('#cbIssue').value.trim(), due: $('#cbDue').value, supervisor: a.tl, notes: $('#cbNotes').value.trim() })); toast('Callback request submitted ✔', 'ok'); f.reset(); $('#cbDue').value = nowLocal(24); }
       catch (er) { toast(er.message, 'err'); } b.disabled = false;
     } else if (f.id === 'roForm') {
       e.preventDefault(); if (!validate(f, ['roShift'])) return;
-      try { var r = await S.add('ro', { eid: a.eid, agentName: a.name, forDate: G.localDay(1), shift: $('#roShift').value }); toast(r.updated ? 'Roster requirement updated ✔' : 'Roster requirement submitted ✔', 'ok'); loadRoHist(a, G.localDay(1)); }
+      try { var r = await S.add('ro', { eid: a.eid, agentName: a.name, tl: a.tl, process: a.process, forDate: G.localDay(1), shift: $('#roShift').value }); toast(r.updated ? 'Roster requirement updated ✔' : 'Roster requirement submitted ✔', 'ok'); loadRoHist(a, G.localDay(1)); }
       catch (er) { toast(er.message, 'err'); }
     } else if (f.id === 'adjForm') {
       e.preventDefault(); var n = adjNeeds();
       var need = ['adDate', 'adShift', 'adType', 'adFrom', 'adTo', 'adMin', 'adSup'].concat(n.login ? ['adPunchIn', 'adLogin'] : [], n.logout ? ['adPunchOut', 'adLogout'] : []);
       if (!validate(f, need)) return;
       var sel = $('#adDate'), lab = sel.options[sel.selectedIndex].dataset.l;
-      try { await S.add('adj', { eid: a.eid, agentName: a.name, date: sel.value, dateLabel: lab, shift: $('#adShift').value, adjType: $('#adType').value, punchIn: n.login ? $('#adPunchIn').value : '', loginTime: n.login ? $('#adLogin').value : '', punchOut: n.logout ? $('#adPunchOut').value : '', logoutTime: n.logout ? $('#adLogout').value : '', minutes: +$('#adMin').value, fromTime: $('#adFrom').value, toTime: $('#adTo').value, supervisor: $('#adSup').value }); toast('Adjustment submitted ✔', 'ok'); drawAdj($('#reqBox')); }
+      try { await S.add('adj', { eid: a.eid, agentName: a.name, tl: a.tl, date: sel.value, dateLabel: lab, shift: $('#adShift').value, adjType: $('#adType').value, punchIn: n.login ? $('#adPunchIn').value : '', loginTime: n.login ? $('#adLogin').value : '', punchOut: n.logout ? $('#adPunchOut').value : '', logoutTime: n.logout ? $('#adLogout').value : '', minutes: +$('#adMin').value, fromTime: $('#adFrom').value, toTime: $('#adTo').value, supervisor: $('#adSup').value }); toast('Adjustment submitted ✔', 'ok'); drawAdj($('#reqBox')); }
       catch (er) { toast(er.message, 'err'); }
     }
   });

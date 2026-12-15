@@ -4,7 +4,8 @@
  */
 (function () {
   'use strict';
-  var KINDS = { cb: 'callbacks', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments' };
+  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments' };
+  var me = { sup: '', key: '' }; // the logged-in supervisor (set by boot.js): name + the SUPERVISOR_KEY typed at login
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
 
@@ -14,6 +15,8 @@
   function url() { return (lsGet('gx_backend_url', '') || cfg.backendUrl || '').trim(); }
   function connected() { return !!url(); }
   function adminKey() { try { return sessionStorage.getItem('gx_adminkey') || ''; } catch (e) { return ''; } }
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function maskNum(n) { var s = String(n || ''); return s.length <= 3 ? s : '••••••' + s.slice(-3); }
   function setAdminKey(k) { try { sessionStorage.setItem('gx_adminkey', k); } catch (e) {} }
 
   function friendly(e, status) {
@@ -43,8 +46,11 @@
     return null;
   }
 
+  // supervisors identify themselves with supKey + sup on every call (the Google Script checks them)
+  function who(body) { if (me.sup) { body.supKey = me.key; body.sup = me.sup; } return body; }
+
   async function add(kind, data) {
-    if (connected()) return call({ action: 'add', kind: kind, data: data });
+    if (connected()) return call(who({ action: 'add', kind: kind, data: data }));
     var rows = localAll(kind), now = new Date().toISOString(), uk = upsertKey(kind, data);
     if (uk) {
       var ex = rows.filter(function (r) { return upsertKey(kind, r) === uk; })[0];
@@ -55,23 +61,27 @@
     return { ok: true, id: row.id, updated: false };
   }
 
-  // opts: {eid, filters:{month,forDate,date}, admin:true}
+  // opts: {eid, filters:{month,forDate,date,sup,tl}, admin:true}  or  {sup:true} (the logged-in supervisor)  or {eid} (an agent: own rows)
   async function list(kind, opts) {
     opts = opts || {};
     if (connected()) {
       var body = { action: 'list', kind: kind, filters: opts.filters || {} };
-      if (opts.admin) { body.adminKey = adminKey(); if (opts.eid) body.filters.eid = opts.eid; } else body.eid = opts.eid;
+      if (opts.admin) { body.adminKey = adminKey(); if (opts.eid) body.filters.eid = opts.eid; } else if (opts.sup) who(body); else body.eid = opts.eid;
       var j = await call(body); return j.rows || [];
     }
+    // local fallback (this device only) with the same visibility rules as the Google Script
     var f = opts.filters || {};
     return localAll(kind).filter(function (r) {
-      if (!opts.admin && String(r.eid) !== String(opts.eid)) return false;
+      if (opts.sup) {
+        if (kind === 'cb' || kind === 'ob') { if (norm(r.tl) !== norm(me.sup)) return false; }
+        else if (kind === 'adj') { if (norm(r.supervisor) !== norm(me.sup) && norm(r.tl) !== norm(me.sup)) return false; }
+      } else if (!opts.admin && String(r.eid) !== String(opts.eid)) return false;
       return Object.keys(f).every(function (k) { return f[k] == null || f[k] === '' || String(r[k]) === String(f[k]); });
-    });
+    }).map(function (r) { return (opts.sup && kind === 'sc' && norm(r.sup) !== norm(me.sup)) ? Object.assign({}, r, { number: maskNum(r.number) }) : r; });
   }
 
   async function del(kind, id) {
-    if (connected()) return call({ action: 'del', kind: kind, id: id, adminKey: adminKey() });
+    if (connected()) return call(who({ action: 'del', kind: kind, id: id, adminKey: me.sup ? '' : adminKey() }));
     var rows = localAll(kind).filter(function (r) { return r.id !== id; }); lsSet(LS + kind, rows);
     return { ok: true, deleted: id };
   }
@@ -88,6 +98,7 @@
     KINDS: KINDS, add: add, list: list, del: del, health: health, connected: connected, url: url,
     setUrl: function (u) { lsSet('gx_backend_url', (u || '').trim()); },
     adminKey: adminKey, setAdminKey: setAdminKey,
+    setSupervisor: function (name, key) { me.sup = name || ''; me.key = key || ''; },
     init: function (c) { cfg = Object.assign(cfg, c || {}); }
   };
 })();
