@@ -103,9 +103,9 @@
 
   /* ---------- router ---------- */
   var NAV = {
-    admin: [['overview', 'Overview', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Requests', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['audit', 'Audit Data', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4']],
+    admin: [['overview', 'Overview', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Requests', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['audit', 'Audit Data', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']],
     supervisor: [['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Request', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']],
-    agent: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['require', 'Requirement', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5']]
+    agent: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['require', 'Requirement', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']]
   };
   function route() {
     var h = (location.hash || '').replace(/^#\/?/, ''), p = h.split('/');
@@ -126,20 +126,26 @@
   /* ---------- shell ---------- */
   function buildShell() {
     var admin = G.user.role === 'admin', app = $('#app');
-    var SHORT = { 'My Performance': 'Performance', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Requirement': 'Roster', 'Audit Data': 'Audit' };
+    var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Requirement': 'Roster', 'Audit Data': 'Audit' };
     var navHtml = NAV[G.user.role].map(function (n) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span>' + (SHORT[n[1]] || n[1]) + '</span></a>'; }).join('');
     app.innerHTML =
       '<div class="topbar"></div><header class="hd"><div class="hd-r1">' +
-      '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button>' +
-      '<img class="hd-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="hd-title"><b>CTG Performance</b>Genex PLC</div><span class="grow"></span>' +
+      '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span></button>' +
+      '<button class="hd-home" id="btnHome" title="Home" aria-label="Home"><img class="hd-logo" src="assets/genex-logo-white.png" alt="Genex"></button><div class="hd-title"><b>CTG Performance</b>Genex PLC</div><span class="grow"></span>' +
+      '<button class="icon-btn" id="btnBack" title="Back" aria-label="Back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<button class="icon-btn" id="btnRefresh" title="Refresh" aria-label="Refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>' +
       '<button class="icon-btn" id="btnTheme" title="Light / dark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>' +
       (admin ? '<button class="icon-btn" id="btnUpdate" title="Update Data (upload the two Excel files)">⇪<span class="lg-only">&nbsp;Update Data</span></button>' : '') +
-      '<button class="icon-btn apk-btn" data-apk title="Download the Android app (APK)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>APK</button>' +
+      '<button class="icon-btn apk-btn" data-apk title="Download the Android app (APK)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg><span class="lbl">APK</span></button>' +
       '</div><div class="hd-r2"><select id="selMonth" aria-label="Month"></select>' +
       (admin ? '<div class="seg" id="segProc"><button data-p="All">All</button><button data-p="Premium">Premium</button><button data-p="Mass">Mass</button></div>' +
         '' : '<span class="chip" style="background:rgba(255,255,255,.18);color:#fff" id="chipProc"></span>') +
       '</div>' + (admin ? '<div class="hd-r2 hd-r3"><select id="selTL" aria-label="Team Leader"></select><select id="selAgent" aria-label="Agent"></select></div>' : '') + '</header><main class="view" id="view"></main><nav class="nav" id="nav">' + navHtml + '</nav>';
     $('#btnLogout').onclick = function () { GxAuth.clear(); location.hash = ''; location.reload(); };
+    var home = NAV[G.user.role][0][0];
+    $('#btnHome').onclick = function () { if (location.hash === '#/' + home) { window.scrollTo({ top: 0, behavior: 'smooth' }); G.renderView(); } else location.hash = '#/' + home; };
+    $('#btnBack').onclick = function () { if (history.length > 1 && location.hash && location.hash !== '#/' + home) history.back(); else location.hash = '#/' + home; };
+    $('#btnRefresh').onclick = function () { $('#btnRefresh').classList.add('spin'); setTimeout(function () { location.reload(); }, 250); };
     $('#btnTheme').onclick = function () { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); };
     if (admin) {
       $('#btnUpdate').onclick = function () { GX.pages.updater && GX.pages.updater(); };

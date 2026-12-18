@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments' };
+  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice' };
   var me = { sup: '', key: '' }; // the logged-in supervisor (set by boot.js): name + the SUPERVISOR_KEY typed at login
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';

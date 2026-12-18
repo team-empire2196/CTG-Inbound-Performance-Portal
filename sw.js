@@ -1,6 +1,6 @@
 /* Service worker: network-first, offline fallback. BUMP THE VERSION on every release. */
-const VERSION = 'gx-v5';
-const CORE = ['./', 'index.html', 'supervisor.html', 'css/app.css', 'js/auth.js', 'js/store.js', 'js/app.js', 'js/forms.js', 'js/sup.js', 'js/audit.js', 'js/apk.js', 'js/updater.js', 'js/boot.js',
+const VERSION = 'gx-v7';
+const CORE = ['./', 'index.html', 'supervisor.html', 'css/app.css', 'js/auth.js', 'js/store.js', 'js/app.js', 'js/forms.js', 'js/sup.js', 'js/audit.js', 'js/apk.js', 'js/voice.js', 'js/updater.js', 'js/boot.js',
   'js/core/decrypt.js', 'js/core/xlsx_mini.js', 'js/core/build_core.js', 'vendor/jszip.min.js', 'vendor/cfb.min.js',
   'assets/genex-logo-white.png', 'assets/genex-logo-purple.png', 'manifest.webmanifest', 'config.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).catch(() => {})).then(() => self.skipWaiting())); });

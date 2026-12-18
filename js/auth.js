@@ -12,7 +12,7 @@
     { user: 'niloy', hash: '334dc3472b4c678986f9245ee974f6ba11483a41dcfe8d0ee4e6f6a38c69e2c3', name: 'Md Ariful Mowla Neloy', title: 'Creator', style: 'creator' },
   ];
   var AGENT_COMMON = '5f6c47e66e844c711fc8b14048a8e741cfec318dd3b4acaa09f4c0ee8e5889a5'; // hash of 'agent:' + common password
-  var SUP_COMMON = '86710a99f4e6c63e37846746a538d84ef8df57d7d7ccdd3e95d53b76f591cdb4'; // hash of 'sup:' + common supervisor password
+  var SUP_COMMON = '71adecbaed8aac223a6c07e4dde768430e73f95b2a79b1d8d987dfda6fb87f8f'; // hash of 'sup:' + common supervisor password
   var AGENT_OWN = {
     // '20309743': '<hash of eid:password>',   (an agent with an own password can no longer use the common one)
   };
