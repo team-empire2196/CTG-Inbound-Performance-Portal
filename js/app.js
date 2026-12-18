@@ -183,7 +183,7 @@
     var r = route();
     if (!allowed(r.id)) { location.replace('#/' + homeId()); return; }
     var v = $('#view'); if (!v) return;
-    progress(); setActiveNav(r.id); window.scrollTo(0, 0);
+    document.body.dataset.pg = r.id; progress(); setActiveNav(r.id); window.scrollTo(0, 0);
     var html;
     try {
       if (r.id === 'overview') html = pageOverview();

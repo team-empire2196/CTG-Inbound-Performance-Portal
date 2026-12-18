@@ -353,3 +353,49 @@ html{background:var(--bg)}body{background:transparent}
 #btnRefresh.spin svg{animation:spinR .6s linear infinite}@keyframes spinR{to{transform:rotate(360deg)}}
 @media(max-width:480px){.logout .lbl{display:none}.logout{padding:0 9px}}
 @media(max-width:480px){.hd-r1{gap:4px!important}.hd-r1 .icon-btn{min-width:34px;min-height:34px;padding:0 6px}.apk-btn .lbl{display:none}.hd-logo{height:24px!important}.hd-home{padding:2px}}
+
+/* ===== v8 live animations: login, welcome, every page ===== */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* login: moving aurora, floating orbs, glass card with a travelling glow edge */
+.login{background:linear-gradient(135deg,var(--p9),var(--p6),#7a3a93,#0e6b7a,var(--p6));background-size:300% 300%;animation:gradMove 16s ease-in-out infinite}
+@keyframes gradMove{50%{background-position:100% 100%}}
+.login-bg i{animation:orbFloat 11s ease-in-out infinite alternate}
+.login-bg i:nth-child(2){animation-duration:14s;animation-delay:-4s}.login-bg i:nth-child(3){animation-duration:9s;animation-delay:-2s}
+@keyframes orbFloat{to{transform:translate(40px,-50px) scale(1.18)}}
+.login::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 60px,rgba(255,255,255,.045) 60px 62px);animation:lines 9s linear infinite}
+@keyframes lines{to{background-position:124px 0}}
+.login-card{background:rgba(255,255,255,.97);isolation:isolate;animation:cardIn .8s cubic-bezier(.2,.9,.3,1) both}
+.login-card::before{content:"";position:absolute;inset:-2px;padding:2px;border-radius:20px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 55%,var(--cy),var(--lime),transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinA 4s linear infinite}
+.login-card{animation:cardIn .8s cubic-bezier(.2,.9,.3,1) both,cardGlow 4s ease-in-out infinite}
+@keyframes cardGlow{50%{box-shadow:0 20px 60px rgba(0,0,0,.35),0 0 34px rgba(38,194,217,.45)}}
+@keyframes spinA{to{--a:360deg}}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.login-logo{animation:logoGlow 3.5s ease-in-out infinite}
+@keyframes logoGlow{50%{filter:drop-shadow(0 0 10px rgba(38,194,217,.7))}}
+/* welcome: aurora bands + rising light dots */
+.welcome::before{content:"";position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(40% 30% at 20% 30%,rgba(38,194,217,.30),transparent 70%),radial-gradient(35% 28% at 80% 70%,rgba(141,198,63,.25),transparent 70%);animation:aurora 9s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(8%,6%) rotate(8deg) scale(1.1)}}
+.welcome::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.55) 1.4px,transparent 2px),radial-gradient(circle,rgba(158,234,245,.5) 1px,transparent 1.6px);background-size:90px 90px,57px 57px;background-position:0 0,20px 30px;animation:dotsUp 12s linear infinite;opacity:.5;-webkit-mask-image:linear-gradient(transparent,#000 40%,transparent);mask-image:linear-gradient(transparent,#000 40%,transparent)}
+@keyframes dotsUp{to{background-position:0 -90px,20px -27px}}
+.welcome{isolation:isolate}.welcome::before,.welcome::after{z-index:-1}
+/* every page: content rises in, titles shimmer, a page-specific background motion */
+#view>*{animation:riseIn .55s cubic-bezier(.2,.9,.3,1) both}
+#view>*:nth-child(2){animation-delay:.06s}#view>*:nth-child(3){animation-delay:.12s}#view>*:nth-child(4){animation-delay:.18s}#view>*:nth-child(n+5){animation-delay:.24s}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}}
+.page-title h2{background:linear-gradient(100deg,var(--p6) 30%,var(--cy) 50%,var(--p6) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:titleShine 5s linear infinite}
+@keyframes titleShine{to{background-position:-250% 0}}
+.card{transition:box-shadow .3s,transform .3s}.card:hover{box-shadow:0 10px 28px rgba(104,38,125,.16)}
+.chip,.stat{transition:transform .2s}.stat:hover{transform:translateY(-2px)}
+.stat b{animation:numGlow 4s ease-in-out infinite}@keyframes numGlow{50%{text-shadow:0 0 12px rgba(38,194,217,.45)}}
+body::before{transition:background .8s}
+/* background motion differs per page group */
+body[data-pg=overview]::before,body[data-pg=t]::before{background:radial-gradient(circle,rgba(38,194,217,.18),transparent 65%)}
+body[data-pg=perf]::before,body[data-pg=voice]::before{background:radial-gradient(circle,rgba(125,58,148,.20),transparent 65%)}
+body[data-pg=callback]::after,body[data-pg=requests]::after{background:radial-gradient(circle,rgba(38,194,217,.18),transparent 66%);animation-duration:12s}
+body[data-pg=observe]::before,body[data-pg=audit]::before{background:radial-gradient(circle,rgba(141,198,63,.18),transparent 65%);animation-duration:14s}
+body[data-pg=audit] .app,body[data-pg=voice] .app{background-image:none}
+body[data-pg=perf] #view::before,body[data-pg=callback] #view::before,body[data-pg=voice] #view::before{content:"";position:fixed;left:0;right:0;top:0;height:3px;z-index:30;background:linear-gradient(90deg,transparent,var(--cy),var(--lime),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:scanBar 3.2s ease-in-out infinite}
+@keyframes scanBar{from{background-position:-60% 0}to{background-position:160% 0}}
+body[data-pg=overview] .pie-card,body[data-pg=audit] .card:first-child{animation:glowPulse 5s ease-in-out infinite}
+@keyframes glowPulse{50%{box-shadow:0 0 0 1px rgba(38,194,217,.25),0 8px 30px rgba(38,194,217,.2)}}
+@media(prefers-reduced-motion:reduce){.login,.login *,.login::before,.login-card::before,.welcome::before,.welcome::after,#view>*,.page-title h2,.stat b,#view::before{animation:none!important}}
