@@ -68,7 +68,8 @@
     var secs = kind === 'agent' || kind === 'sup' ? 5 : 3;
     html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
     el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind); el.innerHTML = html; show('welcome');
-    var stop = kind === 'creator' && !reduce ? sparks($('canvas', el)) : null, finished = false, timer;
+    var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
+    var stop = kind === 'creator' && !reduce ? sparks($('canvas:not(.fx-cv)', el)) : null, finished = false, timer;
     function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }
     el.onclick = fin; timer = setTimeout(fin, secs * 1000);
   }

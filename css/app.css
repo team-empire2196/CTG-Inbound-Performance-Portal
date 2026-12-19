@@ -399,3 +399,42 @@ body[data-pg=perf] #view::before,body[data-pg=callback] #view::before,body[data-
 body[data-pg=overview] .pie-card,body[data-pg=audit] .card:first-child{animation:glowPulse 5s ease-in-out infinite}
 @keyframes glowPulse{50%{box-shadow:0 0 0 1px rgba(38,194,217,.25),0 8px 30px rgba(38,194,217,.2)}}
 @media(prefers-reduced-motion:reduce){.login,.login *,.login::before,.login-card::before,.welcome::before,.welcome::after,#view>*,.page-title h2,.stat b,#view::before{animation:none!important}}
+
+/* ===== v10 live corporate animations (canvas layer + CSS) ===== */
+.fx-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.fx-app{position:fixed;z-index:0;opacity:.75}
+.login-card,.w-box,.w-credit,.w-bar{position:relative;z-index:2}
+#view,main{position:relative;z-index:1}
+/* login: pulse rings behind card + orbiting dots */
+.login-card::after{content:"";position:absolute;inset:-14px;border-radius:30px;border:2px solid rgba(38,194,217,.45);animation:ringOut 3.2s ease-out infinite;pointer-events:none;z-index:-1}
+@keyframes ringOut{0%{transform:scale(.96);opacity:.8}100%{transform:scale(1.12);opacity:0}}
+/* welcome avatar ripples */
+.w-ava{box-shadow:0 0 0 0 rgba(38,194,217,.5);animation:wPop .7s .25s cubic-bezier(.2,1.4,.4,1) both,ripple 2s 1s ease-out infinite}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(38,194,217,.5),0 0 0 0 rgba(141,198,63,.35)}100%{box-shadow:0 0 0 34px rgba(38,194,217,0),0 0 0 62px rgba(141,198,63,0)}}
+/* hero: moving gradient + sweeping light + pulsing ring */
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--p9),var(--p6),#0e8fa3,var(--p6));background-size:300% 100%;animation:heroBg 12s ease-in-out infinite}
+@keyframes heroBg{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.hero::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);animation:heroSweep 5s ease-in-out infinite;pointer-events:none}
+@keyframes heroSweep{0%,55%{left:-80px}100%{left:120%}}
+.hero .avatar{position:relative;animation:avPulse 2.6s ease-out infinite}
+@keyframes avPulse{0%{box-shadow:0 0 0 0 rgba(141,198,63,.6)}100%{box-shadow:0 0 0 18px rgba(141,198,63,0)}}
+.hero .score{animation:scoreGlow 3s ease-in-out infinite}
+@keyframes scoreGlow{0%,100%{box-shadow:0 0 0 rgba(38,194,217,0)}50%{box-shadow:0 0 22px rgba(38,194,217,.55)}}
+/* cards: staggered pop-in + status glow */
+.grid>.mcard{animation:cardPop .55s cubic-bezier(.2,1.2,.4,1) both}
+.grid>.mcard:nth-child(2){animation-delay:.05s}.grid>.mcard:nth-child(3){animation-delay:.1s}.grid>.mcard:nth-child(4){animation-delay:.15s}.grid>.mcard:nth-child(5){animation-delay:.2s}.grid>.mcard:nth-child(6){animation-delay:.25s}.grid>.mcard:nth-child(7){animation-delay:.3s}.grid>.mcard:nth-child(8){animation-delay:.35s}.grid>.mcard:nth-child(n+9){animation-delay:.4s}
+@keyframes cardPop{0%{opacity:0;transform:translateY(18px) scale(.94)}100%{opacity:1;transform:none}}
+.mcard.st-r{animation:cardPop .55s both,glowR 2.4s 1s ease-in-out infinite}
+.mcard.st-g{animation:cardPop .55s both,glowG 3.4s 1s ease-in-out infinite}
+@keyframes glowR{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 2px rgba(212,66,78,.25),0 4px 22px rgba(212,66,78,.35)}}
+@keyframes glowG{0%,100%{box-shadow:var(--sh)}50%{box-shadow:0 0 0 2px rgba(31,157,107,.18),0 4px 18px rgba(31,157,107,.28)}}
+/* pie arcs draw in */
+.pie-seg{animation:segIn 1.1s cubic-bezier(.3,.8,.3,1) both}
+@keyframes segIn{from{stroke-dasharray:0 100}}
+/* progress bar shimmer + list rows slide in */
+.pitem{animation:rowIn .5s both}.pitem:nth-child(2){animation-delay:.05s}.pitem:nth-child(3){animation-delay:.1s}.pitem:nth-child(4){animation-delay:.15s}.pitem:nth-child(5){animation-delay:.2s}
+@keyframes rowIn{from{opacity:0;transform:translateX(-16px)}}
+/* nav icons: active bounce + glow */
+nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out infinite}
+@keyframes navBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.fx-cv{display:none}.hero,.hero::after,.hero .avatar,.hero .score,.grid>.mcard,.mcard.st-r,.mcard.st-g,.pie-seg,.pitem,.login-card::after,.w-ava{animation:none!important}}
