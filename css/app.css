@@ -438,3 +438,12 @@ body[data-pg=overview] .pie-card,body[data-pg=audit] .card:first-child{animation
 nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out infinite}
 @keyframes navBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.fx-cv{display:none}.hero,.hero::after,.hero .avatar,.hero .score,.grid>.mcard,.mcard.st-r,.mcard.st-g,.pie-seg,.pitem,.login-card::after,.w-ava{animation:none!important}}
+
+/* v10.1 welcome layout: content centred, never cut off; "Made by" sits at the very bottom */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;padding:20px 20px 0}
+.welcome .w-box,.w-agent .w-box,.w-exec .w-box,.w-creator .w-box{margin:auto 0;padding:8px 0 10px;flex:none}
+.welcome .w-credit{position:relative;left:auto;right:auto;bottom:auto;flex:none;width:100%;margin-top:auto;padding:6px 0 calc(16px + var(--safe-b))}
+.welcome .w-bar{position:fixed}
+@media(max-height:700px){.welcome .w-ava{width:84px;height:84px}.welcome .w-ava b{width:72px;height:72px;font-size:28px}.welcome .w-logo{height:30px}.welcome .w-box{gap:6px}.welcome .w-name{font-size:clamp(22px,5vw,30px)}.w-credit b{font-size:22px}.w-credit span{font-size:16px}}
+@media(max-height:560px){.welcome .w-ava,.welcome .w-hello{display:none}}
+.w-ava{border-radius:50%}.welcome .w-logo{margin-bottom:6px}
