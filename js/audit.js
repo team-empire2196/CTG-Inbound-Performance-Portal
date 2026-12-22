@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var G = window.GX, esc = G.esc, $ = G.$;
-  var TABS = [['dash', 'Dashboard'], ['ce', 'CE'], ['nce', 'Non CE'], ['rtc', 'RTC Accuracy'], ['sd', 'Service Delivery']];
+  var TABS = [['dash', 'Dashboard'], ['ce', 'CE'], ['nce', 'Non CE'], ['rtc', 'RTC Accuracy'], ['sd', 'Service Delivery'], ['dkb', 'DKB Absent']];
   var tab = 'dash', drillTL = '', fTL = '', q = '', limit = 30, sdValidOnly = false;
   var PAGE = 30;
 
@@ -113,10 +113,55 @@
     return h;
   }
 
+
+  /* ---------- DKB Absent list: one row per agent per day (like the Excel), filters + click-to-sort ---------- */
+  var DK = { tl: '', sk: '', st: 'Absent', dt: '', sh: '', q: '', by: 'date', dir: 1 };
+  function dkRows() {
+    var rows = [];
+    scope().forEach(function (a) {
+      var byDay = {}; a.at.forEach(function (r) { byDay[r.d] = r; });
+      a.dk.forEach(function (x) {
+        var rec = byDay[x[0]] || {}, status = x[1] === 'A' ? 'Absent' : 'Present';
+        rows.push({ name: a.name, eid: a.eid, date: x[0], tl: a.tl, shift: rec.ro || '–', skill: rec.sk || a.process, status: status, cat: x[2] || '' });
+      });
+    });
+    return rows;
+  }
+  function uniq(rows, k) { var m = {}; rows.forEach(function (r) { if (r[k]) m[r[k]] = 1; }); return Object.keys(m).sort(); }
+  function dkFiltered(all) {
+    var ql = DK.q.trim().toLowerCase();
+    var r = all.filter(function (x) {
+      return (!DK.tl || x.tl === DK.tl) && (!DK.sk || x.skill === DK.sk) && (!DK.st || x.status === DK.st) && (!DK.dt || x.date === DK.dt) && (!DK.sh || x.shift === DK.sh) &&
+        (!ql || (x.name + ' ' + x.eid + ' ' + x.tl).toLowerCase().indexOf(ql) >= 0);
+    });
+    var k = DK.by, d = DK.dir;
+    r.sort(function (x, y) { var a = x[k], b = y[k]; var c = a < b ? -1 : a > b ? 1 : 0; return c ? c * d : (x.date < y.date ? -1 : x.date > y.date ? 1 : x.name.localeCompare(y.name)); });
+    return r;
+  }
+  function dkTab() {
+    var all = dkRows(), rows = dkFiltered(all), shown = rows.slice(0, limit * 3);
+    function sel(id, label, key, cur) { return '<select id="' + id + '"><option value="">' + label + '</option>' + uniq(all, key).map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; }
+    var cols = [['name', 'Agent'], ['eid', 'EID'], ['date', 'Date'], ['tl', 'Team Leader'], ['shift', 'Shift'], ['skill', 'Skill'], ['status', 'DKB Status']];
+    var h = '<div class="au-filter dk-f">' + sel('dkTL', 'All Team Leaders', 'tl', DK.tl) + sel('dkSk', 'All skills', 'skill', DK.sk) +
+      '<select id="dkSt"><option value="">Absent + Present</option><option' + (DK.st === 'Absent' ? ' selected' : '') + '>Absent</option><option' + (DK.st === 'Present' ? ' selected' : '') + '>Present</option></select>' +
+      sel('dkDt', 'All dates', 'date', DK.dt) + sel('dkSh', 'All shifts', 'shift', DK.sh) +
+      '<input id="dkQ" type="search" placeholder="Search agent, EID, Team Leader" value="' + esc(DK.q) + '"></div>' +
+      '<p class="sm"><b>' + rows.length + '</b> record(s)' + (DK.st ? ' · ' + DK.st : '') + ' · <b>' + new Set(rows.map(function (r) { return r.eid; })).size + '</b> agent(s) <button class="btn sm ghost" data-dkcsv="1" style="float:right">⬇ CSV (Excel)</button></p>' +
+      '<div class="tw"><table class="dk-t"><thead><tr>' + cols.map(function (c) { return '<th data-dksort="' + c[0] + '" style="cursor:pointer;white-space:nowrap">' + c[1] + (DK.by === c[0] ? (DK.dir > 0 ? ' ▲' : ' ▼') : ' <span class="mut">⇅</span>') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (shown.length ? shown.map(function (r) { return '<tr class="clk" data-open-agent="' + esc(r.eid) + '"><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.eid) + '</td><td>' + esc(r.date) + '</td><td>' + esc(r.tl) + '</td><td>' + esc(r.shift) + '</td><td>' + esc(r.skill) + (r.cat ? '<br><span class="sm mut">' + esc(r.cat) + '</span>' : '') + '</td><td><span class="chip ' + (r.status === 'Absent' ? 'r' : 'g') + '">' + r.status + '</span></td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">Nothing found</td></tr>') + '</tbody></table></div>';
+    if (rows.length > shown.length) h += '<div style="text-align:center;margin:12px 0"><button class="btn" data-aumore="1">Show more (' + (rows.length - shown.length) + ' left)</button></div>';
+    return h;
+  }
+  function dkCsv() {
+    var rows = dkFiltered(dkRows()), q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var t = 'Agent,EID,Date,Team Leader,Shift,Skill,Category,DKB Status\n' + rows.map(function (r) { return [r.name, r.eid, r.date, r.tl, r.shift, r.skill, r.cat, r.status].map(q).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = 'DKB-' + (DK.st || 'all') + '-' + G.month + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
   /* ---------- page ---------- */
   function draw() {
     var b = $('#auBox'); if (!b) return;
-    b.innerHTML = tab === 'dash' ? dash() : listTab(tab);
+    b.innerHTML = tab === 'dash' ? dash() : tab === 'dkb' ? dkTab() : listTab(tab);
     $('#auTabs').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.aut === tab); });
   }
   G.pages.audit = function () {
@@ -131,13 +176,15 @@
     var el;
     if ((el = e.target.closest('[data-aut]'))) { tab = el.dataset.aut; limit = PAGE; if (tab !== 'dash') drillTL = ''; draw(); window.scrollTo(0, 0); return; }
     if ((el = e.target.closest('[data-autl]')) && !e.target.closest('[data-open-agent]')) { drillTL = el.dataset.autl; draw(); window.scrollTo(0, 0); return; }
+    if ((el = e.target.closest('[data-dksort]'))) { var kk = el.dataset.dksort; if (DK.by === kk) DK.dir *= -1; else { DK.by = kk; DK.dir = 1; } draw(); return; }
+    if (e.target.closest('[data-dkcsv]')) { dkCsv(); return; }
     if ((el = e.target.closest('[data-aumore]'))) { limit += PAGE; draw(); return; }
     if ((el = e.target.closest('[data-ausd]'))) { sdValidOnly = el.dataset.ausd === '1'; limit = PAGE; draw(); return; }
   });
-  document.addEventListener('change', function (e) { if (e.target.id === 'auTL') { fTL = e.target.value; limit = PAGE; draw(); } });
+  document.addEventListener('change', function (e) { var dm = { dkTL: 'tl', dkSk: 'sk', dkSt: 'st', dkDt: 'dt', dkSh: 'sh' }[e.target.id]; if (dm) { DK[dm] = e.target.value; limit = PAGE; draw(); return; } if (e.target.id === 'auTL') { fTL = e.target.value; limit = PAGE; draw(); } });
   document.addEventListener('input', function (e) {
-    if (e.target.id !== 'auQ') return;
-    var t = e.target; q = t.value; limit = PAGE; clearTimeout(t._t);
-    t._t = setTimeout(function () { draw(); var n = $('#auQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300);
+    if (e.target.id !== 'auQ' && e.target.id !== 'dkQ') return;
+    var t = e.target, isDk = t.id === 'dkQ'; if (isDk) DK.q = t.value; else q = t.value; limit = PAGE; clearTimeout(t._t);
+    t._t = setTimeout(function () { draw(); var n = $(isDk ? '#dkQ' : '#auQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300);
   });
 })();

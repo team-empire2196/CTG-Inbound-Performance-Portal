@@ -447,3 +447,7 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 @media(max-height:700px){.welcome .w-ava{width:84px;height:84px}.welcome .w-ava b{width:72px;height:72px;font-size:28px}.welcome .w-logo{height:30px}.welcome .w-box{gap:6px}.welcome .w-name{font-size:clamp(22px,5vw,30px)}.w-credit b{font-size:22px}.w-credit span{font-size:16px}}
 @media(max-height:560px){.welcome .w-ava,.welcome .w-hello{display:none}}
 .w-ava{border-radius:50%}.welcome .w-logo{margin-bottom:6px}
+.tlk table{min-width:980px}.tlk th:first-child,.tlk td:first-child{position:sticky;left:0;background:var(--card);z-index:1;min-width:130px;box-shadow:2px 0 4px rgba(0,0,0,.06)}
+.tlk td.kc-g{background:rgba(31,157,107,.10)}.tlk td.kc-y{background:rgba(224,161,0,.10)}.tlk td.kc-r{background:rgba(212,66,78,.12)}.tlk th{font-size:11px;vertical-align:bottom}
+.tlk table{min-width:0;width:100%}.tlk th,.tlk td.num{white-space:normal;min-width:56px;padding-left:5px;padding-right:5px}.tlk th{max-width:84px;font-size:10.5px}
+@media(max-width:700px){.tlk table{min-width:900px}}

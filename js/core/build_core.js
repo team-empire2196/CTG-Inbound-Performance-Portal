@@ -401,7 +401,7 @@
       var st = atc.st >= 0 ? num(row[atc.st]) : null;
       var tr = atc.tr >= 0 ? hms(row[atc.tr]) : null, sr = atc.srt >= 0 ? hms(row[atc.srt]) : null;
       var tb = atc.tb >= 0 ? hms(row[atc.tb]) : null, bt = atc.bt >= 0 ? hms(row[atc.bt]) : null;
-      var rec = { d: day, ro: roster, st: st, li: atc.login >= 0 && row[atc.login] ? str(row[atc.login]) : '', lo: atc.logout >= 0 && row[atc.logout] ? str(row[atc.logout]) : '' };
+      var rec = { d: day, ro: roster, sk: atc.skill >= 0 ? str(row[atc.skill]) : '', st: st, li: atc.login >= 0 && row[atc.login] ? str(row[atc.login]) : '', lo: atc.logout >= 0 && row[atc.logout] ? str(row[atc.logout]) : '' };
       if (tr != null) rec.tr = tr; if (sr != null) rec.sr = sr;
       if (tr != null && sr != null && tr > 0) rec.lag = Math.max(0, tr - sr);
       if (tb != null) rec.tb = tb; if (bt != null) rec.bt = bt;
@@ -421,12 +421,12 @@
     if (dkbName) {
       var dr = await wb.readSheet(dkbName), dh = findHeaderRow(dr, { id: ['ID'], date: ['Date'], status: ['Status'] }, 5);
       if (dh < 0) throw new Error('Sheet "' + dkbName + '": header row with ID / Date / Status not found.');
-      var dc = cols(dr[dh], { id: ['ID'], date: ['Date'], status: ['Status'], tl: ['TL', 'Team Leader'] }, ['tl'], dkbName);
+      var dc = cols(dr[dh], { id: ['ID'], date: ['Date'], status: ['Status'], tl: ['TL', 'Team Leader'], cat: ['Category'] }, ['tl', 'cat'], dkbName);
       for (r = dh + 1; r < dr.length; r++) {
         row = dr[r] || []; id = eidOf(row[dc.id]); var a4 = byEid[id]; if (!a4) continue;
         var dd = isoDay(row[dc.date]), ss = norm(row[dc.status]); if (!dd) continue;
         var code = ss === 'present' ? 'P' : ss === 'absent' ? 'A' : null; if (!code) continue;
-        a4.dk.push([dd, code]); if (!lastDkb || dd > lastDkb) lastDkb = dd;
+        a4.dk.push(dc.cat >= 0 && str(row[dc.cat]) ? [dd, code, str(row[dc.cat])] : [dd, code]); if (!lastDkb || dd > lastDkb) lastDkb = dd;
       }
       allAg.forEach(function (a) { a.dk.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }); });
     } else warn('DKB attendance sheet not found.');
@@ -711,6 +711,22 @@
       agents.forEach(function (a) { if (a.p.sd && a.p.sd.v != null) cmp('sd_count', 'Service delivery: KPI sheet shows a complaint exactly when the raw sheet has a valid complaint caused by the agent', a, a.p.sd.v > 0 ? 1 : 0, a.sd.some(function (x) { return /^valid$/i.test(x.v) && /^agent$/i.test(x.eb); }) ? 1 : 0); });
     }
 
+    /* ---------- KPI-sheet agents whose Service delivery / FCR / DKB differ from the raw sheets: take the RAW value, re-score with the KPI sheet's rules ---------- */
+    var rawFixed = [];
+    if (scorer) agents.forEach(function (a) {
+      if (a.section !== secReg.name || a.total == null || (opt.skipNames && opt.skipNames[nameKey(a.name)])) return;
+      var fx = [], raw = {};
+      if (a.p.sd && a.p.sd.v != null) { var okS = a.sd.filter(function (x) { return /^valid$/i.test(x.v) && /^agent$/i.test(x.eb); }).length; if ((a.p.sd.v > 0 ? 1 : 0) !== (okS > 0 ? 1 : 0)) raw.sd = okS; }
+      if (a.p.fcr && a.p.fcr.v != null && a.fc && a.fc.calls) { var fv = a.fc.fcr / a.fc.calls; if (Math.abs(fv - a.p.fcr.v) > 1e-4) raw.fcr = fv; }
+      if (a.p.dkb && a.p.dkb.v != null && a.dk.length) { var dv = a.dk.filter(function (x) { return x[1] === 'P'; }).length / a.dk.length; if (Math.abs(dv - a.p.dkb.v) > 1e-4) raw.dkb = dv; }
+      var ks = Object.keys(raw); if (!ks.length) return;
+      ks.forEach(function (k) { var o = a.p[k], old = o.v; o.v = round(raw[k]); o.s = round(scorer.pts[k](raw[k])); o.st = statusOf(secReg.spec[k], o.s); fx.push({ k: k, from: old, to: o.v }); });
+      var pp = {}; PARAMS.forEach(function (pm) { if (a.p[pm.k]) pp[pm.k] = a.p[pm.k].s; });
+      var oldFinal = a.final; a.total = round(scorer.total(pp)); a.final = round(scorer.final(pp, scorer.total(pp))); a.cat = scorer.cat(a.final);
+      a.rawFix = fx; rawFixed.push({ eid: a.eid, name: a.name, tl: a.tl, fix: fx, finalFrom: oldFinal, finalTo: a.final });
+    });
+    if (rawFixed.length) log('RAW values used instead of the KPI sheet for ' + rawFixed.length + ' agent(s) (Service delivery / FCR / DKB differed from the raw sheets); score, total, final and category recalculated with the KPI sheet rules:\n' + rawFixed.map(function (r) { return '        - ' + r.eid + ' ' + r.name + ': ' + r.fix.map(function (f) { return f.k + ' ' + f.from + ' -> ' + f.to; }).join(', ') + ' | final ' + r.finalFrom + ' -> ' + r.finalTo; }).join('\n'));
+
     var asOf = { attendance: lastAtt, dkb: lastDkb, quality: qlt.asOf.ce || '', escalation: qlt.asOf.esc || '' };
     log('Done: ' + agents.length + ' agents in ' + (Date.now() - T0) + ' ms');
     return {
@@ -719,7 +735,7 @@
       meta: { file: opt.fileName || '', kpiSheet: kpiName, agents: agents.length + rwAgents.length, kpiAgents: agents.length, asOf: asOf, params: PARAMS.map(function (p) { return { k: p.k, label: p.label, unit: p.unit, better: p.better, bonus: !!p.bonus, max: kpi.params.slab[p.k] ? kpi.params.slab[p.k].max : null }; }), builtAt: opt.now || new Date().toISOString() },
       agents: allAg,
       rawOnly: rwReport,
-      verification: { checks: checks, warnings: warnings, qualityRowsJoined: qSeen, rawOnly: rwReport }
+      verification: { checks: checks, warnings: warnings, qualityRowsJoined: qSeen, rawOnly: rwReport, rawFixed: rawFixed }
     };
   }
 
@@ -755,6 +771,7 @@
       c.samples.forEach(function (s) { out.push('        - ' + s); });
     });
     v.warnings.forEach(function (w) { out.push('WARN ' + w); });
+    if (v.rawFixed && v.rawFixed.length) { out.push('RAW values used instead of the KPI sheet (' + v.rawFixed.length + ' agents; score re-calculated with the KPI sheet rules):'); v.rawFixed.forEach(function (r) { out.push('        - ' + r.eid + ' ' + r.name + ': ' + r.fix.map(function (f) { return f.k + ' ' + f.from + ' -> ' + f.to; }).join(', ') + ' | final ' + r.finalFrom + ' -> ' + r.finalTo); }); }
     if (built.rawOnly && built.rawOnly.length) {
       out.push('Raw-only agents (in the raw sheets, NOT in the KPI sheet) - calculated from raw data with the KPI sheet formulas:');
       built.rawOnly.forEach(function (r) { out.push('        - ' + r.eid + ' ' + r.name + ' (TL ' + r.tl + '): ' + (r.noDuty ? 'no duty day, not scored' : 'final ' + r.final + ' ' + r.cat + (r.partial ? ' (partial: some items have no data)' : '')) + (r.genex ? ' [' + r.genex + ']' : '')); });

@@ -209,6 +209,8 @@
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
     var t = e.target.closest('[data-toggle]'); if (t) { var x = document.getElementById(t.dataset.toggle); if (x) x.hidden = !x.hidden; return; }
     var tb = e.target.closest('[data-teamlist]'); if (tb) { G.sel = null; renderView(); return; }
+    var od = e.target.closest('[data-open-detail]');
+    if (od && !(isSup() && !(G.byEid[od.dataset.eid] && mine(G.byEid[od.dataset.eid])))) { G.sel = od.dataset.eid; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/d/' + od.dataset.openDetail); return; }
     var pk = e.target.closest('[data-open-agent]'); if (pk && isSup() && !(G.byEid[pk.dataset.openAgent] && mine(G.byEid[pk.dataset.openAgent]))) return;
     if (pk) { G.sel = pk.dataset.openAgent; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/perf'); }
   });
@@ -247,6 +249,22 @@
         rows.map(function (r, i) { return '<tr class="clk" data-go="#/tl/' + enc(r.tl) + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.tl) + '</b><br><span class="sm mut">' + r.proc + (r.ojt ? ' · ' + r.ojt + ' OJT' : '') + '</span><br><span class="sm">A+ <b>' + (r.c['A+'] || 0) + '</b> · A <b>' + (r.c.A || 0) + '</b> · B <b>' + (r.c.B || 0) + '</b> · C <b>' + (r.c.C || 0) + '</b> · D <b class="' + (r.d ? 'tag-r' : '') + '">' + r.d + '</b></span></td><td class="num">' + r.n + '</td><td class="num"><b>' + n2(r.avg) + '</b></td><td class="num"><b class="tag-g">' + r.ac + '</b></td></tr>'; })) + '</div>';
   }
 
+  // every Team Leader x every KPI: team value (small) and average points (bold); scroll sideways on a phone
+  function tlKpiTable(all) {
+    var by = {}; all.forEach(function (a) { (by[a.tl] = by[a.tl] || []).push(a); });
+    var names = Object.keys(by).sort(function (x, y) { var a = tlStatsOf(by[x]).avg, b = tlStatsOf(by[y]).avg; return (b == null ? -9 : b) - (a == null ? -9 : a); });
+    var head = '<th>Team Leader</th>' + G.params.map(function (p) { var m = /\(([^)]+)\)/.exec(p.label), sh = m && m[1].length <= 8 ? m[1] : p.label.replace(/\(.*\)/, '').trim(); return '<th class="num" title="' + esc(p.label) + '">' + esc(sh) + '</th>'; }).join('');
+    var rows = names.map(function (tl) {
+      var L = by[tl], cells = G.params.map(function (p) {
+        var v = teamVal(p.k, L), sc = mean(L, function (a) { return a.p[p.k] ? a.p[p.k].s : null; }), c = teamSt(sc, p.max);
+        var txt = v == null ? '–' : (p.k === 'sd' ? String(v) : fval(p.k, { v: v, s: sc, m: p.max }));
+        return '<td class="num kc kc-' + c + '" data-go="#/t/' + p.k + '/' + enc(tl) + '" style="cursor:pointer"><b>' + txt + '</b></td>';
+      }).join('');
+      return '<tr><td data-go="#/tl/' + enc(tl) + '" style="cursor:pointer"><b>' + esc(tl) + '</b><br><span class="sm mut">' + by[tl][0].process + ' · ' + L.length + ' agents</span></td>' + cells + '</tr>';
+    });
+    return '<div class="sp"></div><div class="card"><h3>📋 All Team Leaders · all KPI</h3><p class="sm mut">Team average of every KPI. Green = good, red = weak. Tap a number to see that KPI for every agent of the Team Leader, then an agent for the details. Tap a Team Leader name to open the team.</p><div class="tw tlk"><table><thead><tr>' + head + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></div>';
+  }
+
   /* ---------- pie (donut) charts: plain SVG, no library ---------- */
   var CAT_COL = { 'A+': '#8dc63f', 'A': '#26c2d9', 'B': '#7d3a94', 'C': '#e0a100', 'D': '#d4424e' };
   function donut(title, items, centerLabel) {
@@ -277,7 +295,7 @@
     h += pies(L, false) + ovCards(L, '');
     h += '<div class="sp"></div><div class="card"><h3>🏆 Top 5 leaderboard <button class="btn sm ghost" data-go="#/t/final" style="float:right">By team leader</button></h3><div class="list">' +
       best.slice(0, 5).map(function (a, i) { return '<button class="pitem" data-open-agent="' + a.eid + '"><b style="width:22px;color:var(--p6)">' + (i + 1) + '</b>' + av(a, 'sm') + '<span class="t"><b>' + esc(a.name) + '</b><span class="sm mut">' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + '</span></span><span class="chip g">' + n2(a.final) + ' · ' + esc(a.cat) + '</span></button>'; }).join('') + '</div></div>';
-    h += tlRanking(L);
+    h += tlRanking(L) + tlKpiTable(L);
     return h;
   }
   // one team leader's page: numbers, cards (each card opens that TL's agents) and the agent ranking
@@ -322,6 +340,7 @@
     var h = '';
     if (G.user.role === 'agent' && GX.rosterReminder) h += GX.rosterReminder(a);
     h += '<div class="hero">' + av(a, 'lg') + '<div class="who"><h2>' + esc(a.name) + '</h2><div class="meta">EID ' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + (isOjt(a) ? ' · OJT' : '') + '<br>' + esc(monthLabel(G.month)) + '</div></div><div class="score">' + (a.final == null ? '<b>–</b>' : '<b data-count="' + a.final + '" data-dec="2">0</b>') + '<span>Final · ' + esc(a.cat || '–') + '</span></div></div>';
+    if (a.rawFix && a.rawFix.length) h += '<div class="banner info sm">🧮 <b>Calculated from the raw sheets:</b> ' + a.rawFix.map(function (f) { return ({ sd: 'Service delivery', fcr: 'FCR', dkb: 'DKB' })[f.k]; }).join(', ') + ' (the KPI sheet value differed from the raw sheet). Score, total, final and category were re-calculated with the KPI sheet rules.</div>';
     if (a.rw) h += '<div class="banner ' + (a.noDuty ? '' : 'info') + ' sm"><div>' + (a.noDuty ? '🛌 <b>No roster duty</b> in the data period (Dayoff / Withdraw / NTR only), so no score is calculated.<br>' : (a.partial ? '⚠️ <b>Partial score</b> — some items had no data.<br>' : '')) + 'This person is <b>not in the KPI sheet</b>; every number comes from the raw sheets, scored with the same formulas as the KPI sheet.' + ((a.rwNote || []).length > 1 ? '<ul class="rwn">' + (a.rwNote || []).slice(1).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div></div>';
     h += '<div class="grid">';
     G.params.forEach(function (p) { if (a.p[p.k]) h += pcard(p.k, a.p[p.k], '#/d/' + (p.k === 'lhc' ? 'lag' : p.k), a); });
@@ -503,7 +522,7 @@
     }
     // parameter based pages
     var rows2 = L.filter(function (a) { return a.p[k]; }).sort(function (a, b) { return (a.p[k].s == null ? 9 : a.p[k].s) - (b.p[k].s == null ? 9 : b.p[k].s); }).map(function (a) {
-      var o = a.p[k]; return '<tr class="clk" data-open-agent="' + a.eid + '"><td>' + agentLink(a) + '</td><td class="num">' + fval(k, o, a) + '</td><td class="num">' + (ftarget(k, o) || '–') + '</td><td class="num">' + n2(o.s) + ' / ' + n2(o.m) + '</td><td><span class="chip ' + (o.st || '') + '">' + STC[o.st || 'n'] + '</span></td></tr>';
+      var o = a.p[k]; return '<tr class="clk" data-open-detail="' + (k === 'lhc' ? 'lag' : k) + '" data-eid="' + a.eid + '"><td>' + agentLink(a) + '</td><td class="num">' + fval(k, o, a) + '</td><td class="num">' + (ftarget(k, o) || '–') + '</td><td class="num">' + n2(o.s) + ' / ' + n2(o.m) + '</td><td><span class="chip ' + (o.st || '') + '">' + STC[o.st || 'n'] + '</span></td></tr>';
     });
     h += stats([['Team value', (function () { var v = teamVal(k, L); return v == null ? '–' : (m.unit === 'pct' ? pct(v) : m.unit === 'sec' ? Math.round(v) + ' s' : n2(v)); })()], ['Agents', rows2.length], ['Full marks', L.filter(function (a) { return a.p[k] && a.p[k].st === 'g'; }).length], ['Zero', L.filter(function (a) { return a.p[k] && a.p[k].st === 'r'; }).length]]);
     h += table([['Agent'], ['Value', 'num'], ['Target', 'num'], ['Points', 'num'], ['Status']], rows2);

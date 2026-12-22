@@ -76,8 +76,8 @@
         log('Reading sheets…');
         var wb = await GxXlsx.open(bytes); bytes = null;
         var skipEids = {}, known = ((dash && dash.agents) || []).slice(); builtList.forEach(function (b) { known = known.concat(b.agents); });
-        known.forEach(function (a) { if (!a.rw && a.process !== job[0]) skipEids[a.eid] = 1; });
-        var built = await GxBuild.buildProcess(wb, { process: job[0], fileName: job[1].name, skipEids: skipEids, log: log });
+        var skipNames = {}; known.forEach(function (a) { if (!a.rw && a.process !== job[0]) { skipEids[a.eid] = 1; skipNames[String(a.name).toLowerCase().replace(/\s+/g, ' ').trim()] = 1; } });
+        var built = await GxBuild.buildProcess(wb, { process: job[0], fileName: job[1].name, skipEids: skipEids, skipNames: skipNames, log: log });
         log(GxBuild.verificationText(built));
         builtList.push(built); months[built.month] = 1;
       }
