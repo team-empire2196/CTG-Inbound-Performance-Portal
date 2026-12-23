@@ -205,6 +205,7 @@
     $$('[data-count]', v).forEach(function (el) { countUp(el, parseFloat(el.dataset.count), parseInt(el.dataset.dec || '0', 10), el.dataset.suf || ''); });
     if (GX.after) GX.after(v);
   }
+  document.addEventListener('change', function (e) { if (e.target.id === 'radTL' && window.__gxRad) { var b = document.getElementById('radBox'); if (b) b.innerHTML = window.__gxRad(e.target.value); } });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
     var t = e.target.closest('[data-toggle]'); if (t) { var x = document.getElementById(t.dataset.toggle); if (x) x.hidden = !x.hidden; return; }
@@ -249,6 +250,65 @@
         rows.map(function (r, i) { return '<tr class="clk" data-go="#/tl/' + enc(r.tl) + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.tl) + '</b><br><span class="sm mut">' + r.proc + (r.ojt ? ' · ' + r.ojt + ' OJT' : '') + '</span><br><span class="sm">A+ <b>' + (r.c['A+'] || 0) + '</b> · A <b>' + (r.c.A || 0) + '</b> · B <b>' + (r.c.B || 0) + '</b> · C <b>' + (r.c.C || 0) + '</b> · D <b class="' + (r.d ? 'tag-r' : '') + '">' + r.d + '</b></span></td><td class="num">' + r.n + '</td><td class="num"><b>' + n2(r.avg) + '</b></td><td class="num"><b class="tag-g">' + r.ac + '</b></td></tr>'; })) + '</div>';
   }
 
+  // small "how many failed" line under CE / Empathy / Escalation / DKB cells of the Team Leader table
+  function failCounts(k, L) {
+    if (k === 'ce') return [sum(L, function (a) { return a.q.ce; }), 'CE call', 'CE calls'];
+    if (k === 'emp') return [sum(L, function (a) { return a.q.calls.filter(function (c) { return c.ef > 0; }).length; }), 'call with empathy missing', 'calls with empathy missing'];
+    if (k === 'esc') return [sum(L, function (a) { return a.es.i; }), 'wrong ticket', 'wrong tickets'];
+    if (k === 'dkb') return [sum(L, function (a) { return a.dk.filter(function (x) { return x[1] === 'A'; }).length; }), 'DKB absent day', 'DKB absent days'];
+    return null;
+  }
+  function failLine(k, L) { var f = failCounts(k, L); if (!f) return ''; return '<br><span class="sm ' + (f[0] ? 'tag-r' : 'mut') + '">' + f[0] + ' ' + (f[0] === 1 ? f[1] : f[2]) + '</span>'; }
+  function tlGroups(all) { var by = {}; all.forEach(function (a) { (by[a.tl] = by[a.tl] || []).push(a); }); return Object.keys(by).sort(function (x, y) { var a = tlStatsOf(by[x]).avg, b = tlStatsOf(by[y]).avg; return (b == null ? -9 : b) - (a == null ? -9 : a); }).map(function (t) { return { tl: t, L: by[t], st: tlStatsOf(by[t]) }; }); }
+  function achv(L, p) { var v = mean(L, function (a) { return a.p[p.k] && a.p[p.k].s != null && p.max ? Math.max(0, Math.min(1, a.p[p.k].s / p.max)) : null; }); return v; }
+  function shortLbl(p) { var m = /\(([^)]+)\)/.exec(p.label); return m && m[1].length <= 8 ? m[1] : p.label.replace(/\(.*\)/, '').trim(); }
+  function heatCol(v) { if (v == null) return 'background:var(--nbg)'; var h = Math.round(v * 120); return 'background:hsl(' + h + ',62%,' + (document.documentElement.dataset.theme === 'dark' ? '30%' : '82%') + ')'; }
+
+  // --- analysis charts for the admin / manager: compare every Team Leader at a glance ---
+  function chartBars(G2) {
+    var mx = Math.max.apply(null, G2.map(function (g) { return g.st.avg || 0; }).concat([0.01])), tot = mean(G2.reduce(function (r, g) { return r.concat(g.L.filter(function (a) { return !isOjt(a); })); }, []), function (a) { return a.final; });
+    return '<div class="card glass ch"><h3>🏁 Average final score by Team Leader</h3><p class="sm mut">Regular agents only. The line is the all-team average (' + n2(tot) + ').</p><div class="hb">' + G2.map(function (g) {
+      var w = (g.st.avg || 0) / mx * 100, cls = g.st.avg != null && tot != null && g.st.avg >= tot ? 'up' : 'dn';
+      return '<div class="hb-r" data-go="#/tl/' + enc(g.tl) + '"><span class="hb-n">' + esc(g.tl) + '</span><span class="hb-t"><i class="' + cls + '" style="width:' + w.toFixed(1) + '%"></i><u style="left:' + ((tot || 0) / mx * 100).toFixed(1) + '%"></u></span><b>' + n2(g.st.avg) + '</b></div>';
+    }).join('') + '</div></div>';
+  }
+  function chartCats(G2) {
+    var cs = ['A+', 'A', 'B', 'C', 'D'];
+    return '<div class="card glass ch"><h3>🎯 Category mix of every Team Leader</h3><p class="sm mut">Share of regular agents in each category.</p><div class="hb">' + G2.map(function (g) {
+      var c = g.st.c, t = cs.reduce(function (x, k) { return x + (c[k] || 0); }, 0) || 1;
+      return '<div class="hb-r" data-go="#/tl/' + enc(g.tl) + '"><span class="hb-n">' + esc(g.tl) + '</span><span class="hb-t stk">' + cs.map(function (k) { var n = c[k] || 0; return n ? '<i style="width:' + (n / t * 100).toFixed(1) + '%;background:' + CAT_COL[k] + '" title="' + k + ': ' + n + '"><s>' + n + '</s></i>' : ''; }).join('') + '</span></div>';
+    }).join('') + '</div><div class="lg">' + cs.map(function (k) { return '<span><i style="background:' + CAT_COL[k] + '"></i>' + k + '</span>'; }).join('') + '</div></div>';
+  }
+  function chartProblems(G2) {
+    var KS = [['ce', 'CE calls', '#d4424e'], ['emp', 'Empathy-miss calls', '#e0a100'], ['esc', 'Wrong escalations', '#7d3a94'], ['dkb', 'DKB absent days', '#26c2d9']];
+    var mxs = {}; KS.forEach(function (k) { mxs[k[0]] = Math.max.apply(null, G2.map(function (g) { return failCounts(k[0], g.L)[0] / g.L.length; }).concat([0.001])); });
+    return '<div class="card glass ch"><h3>⚠️ Problems per agent</h3><p class="sm mut">Average count per agent in the team (hover / long-press for the team total). Shorter bar = better.</p><div class="pb">' + G2.map(function (g) {
+      return '<div class="pb-r" data-go="#/tl/' + enc(g.tl) + '"><b>' + esc(g.tl) + '</b><div>' + KS.map(function (k) { var f = failCounts(k[0], g.L), per = f[0] / g.L.length; return '<span class="pb-b" title="' + k[1] + ': ' + f[0] + ' total"><i style="width:' + Math.max(per ? 3 : 0, per / mxs[k[0]] * 100).toFixed(1) + '%;background:' + k[2] + '"></i><em>' + per.toFixed(1) + '</em></span>'; }).join('') + '</div></div>';
+    }).join('') + '</div><div class="lg">' + KS.map(function (k) { return '<span><i style="background:' + k[2] + '"></i>' + k[1] + '</span>'; }).join('') + '</div></div>';
+  }
+  function chartHeat(G2) {
+    var ps = G.params;
+    return '<div class="card glass ch"><h3>🔥 KPI strength heat-map</h3><p class="sm mut">% of the maximum points earned, team average. Green = strong, red = weak. Tap a cell to open that KPI for the team.</p><div class="tw tlk hw"><table class="heat"><thead><tr><th>Team Leader</th>' + ps.map(function (p) { return '<th class="num" title="' + esc(p.label) + '">' + esc(shortLbl(p)) + '</th>'; }).join('') + '</tr></thead><tbody>' + G2.map(function (g) {
+      return '<tr><td data-go="#/tl/' + enc(g.tl) + '" style="cursor:pointer"><b>' + esc(g.tl) + '</b></td>' + ps.map(function (p) { var v = achv(g.L, p); return '<td class="num" data-go="#/t/' + p.k + '/' + enc(g.tl) + '" style="cursor:pointer;' + heatCol(v) + '">' + (v == null ? '–' : Math.round(v * 100)) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div></div>';
+  }
+  function radarSvg(L, all) {
+    var ps = G.params, n = ps.length, R = 92, cx = 130, cy = 120;
+    function pt(i, v) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; }
+    function poly(list, col, fill) { var d = ps.map(function (p, i) { var v = achv(list, p); return pt(i, v == null ? 0 : v).map(function (x) { return x.toFixed(1); }).join(','); }).join(' '); return '<polygon points="' + d + '" fill="' + fill + '" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>'; }
+    var grid = [0.25, 0.5, 0.75, 1].map(function (r) { return '<polygon points="' + ps.map(function (p, i) { return pt(i, r).map(function (x) { return x.toFixed(1); }).join(','); }).join(' ') + '" fill="none" stroke="var(--line)" stroke-width="1"/>'; }).join('');
+    var axes = ps.map(function (p, i) { var e = pt(i, 1), l = pt(i, 1.16); return '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="var(--line)"/><text x="' + l[0].toFixed(1) + '" y="' + (l[1] + 3).toFixed(1) + '" text-anchor="middle" font-size="8.5" fill="var(--mut)">' + esc(shortLbl(p)) + '</text>'; }).join('');
+    return '<svg viewBox="-24 0 308 240" class="radar" role="img" aria-label="KPI radar">' + grid + axes + poly(all, '#8a8d91', 'rgba(138,141,145,.18)') + (L ? poly(L, '#68267d', 'rgba(104,38,125,.28)') : '') + '</svg>';
+  }
+  function chartRadar(G2, all) {
+    return '<div class="card glass ch"><h3>🕸️ Team Leader vs all-team KPI profile</h3><p class="sm mut">Pick a Team Leader. Purple = that team, grey = all teams. Further out = closer to the maximum points.</p><select id="radTL" class="rad-sel">' + G2.map(function (g) { return '<option>' + esc(g.tl) + '</option>'; }).join('') + '</select><div id="radBox" class="rad-box">' + radarSvg(G2[0].L, all) + '</div><div class="lg"><span><i style="background:#68267d"></i>Team Leader</span><span><i style="background:#8a8d91"></i>All teams</span></div></div>';
+  }
+  function tlAnalysis(L) {
+    var G2 = tlGroups(L); if (G2.length < 2) return '';
+    window.__gxRad = function (tl) { var g = G2.filter(function (x) { return x.tl === tl; })[0]; return g ? radarSvg(g.L, L) : ''; };
+    return '<div class="sp"></div><h3 class="sec-h">📊 Team Leader analysis</h3><div class="grid c2 ch-grid">' + chartBars(G2) + chartCats(G2) + chartProblems(G2) + chartRadar(G2, L) + '</div>' + chartHeat(G2);
+  }
+
   // every Team Leader x every KPI: team value (small) and average points (bold); scroll sideways on a phone
   function tlKpiTable(all) {
     var by = {}; all.forEach(function (a) { (by[a.tl] = by[a.tl] || []).push(a); });
@@ -258,7 +318,7 @@
       var L = by[tl], cells = G.params.map(function (p) {
         var v = teamVal(p.k, L), sc = mean(L, function (a) { return a.p[p.k] ? a.p[p.k].s : null; }), c = teamSt(sc, p.max);
         var txt = v == null ? '–' : (p.k === 'sd' ? String(v) : fval(p.k, { v: v, s: sc, m: p.max }));
-        return '<td class="num kc kc-' + c + '" data-go="#/t/' + p.k + '/' + enc(tl) + '" style="cursor:pointer"><b>' + txt + '</b></td>';
+        return '<td class="num kc kc-' + c + '" data-go="#/t/' + p.k + '/' + enc(tl) + '" style="cursor:pointer"><b>' + txt + '</b>' + failLine(p.k, L) + '</td>';
       }).join('');
       return '<tr><td data-go="#/tl/' + enc(tl) + '" style="cursor:pointer"><b>' + esc(tl) + '</b><br><span class="sm mut">' + by[tl][0].process + ' · ' + L.length + ' agents</span></td>' + cells + '</tr>';
     });
@@ -292,10 +352,10 @@
     var best = reg.filter(function (a) { return a.final != null; }).sort(function (a, b) { return b.final - a.final; });
     var h = '<div class="page-title"><h2>Team Overview</h2><span class="chip p">' + (G.proc === 'All' ? 'Premium + Mass' : G.proc) + '</span><span class="chip">' + L.length + ' agents</span><span class="chip c">' + esc(monthLabel(G.month)) + '</span></div>';
     h += dataNote() + '<p class="sm mut">Tap any card to see the Team Leaders’ score for it, then a Team Leader to see the agents, then an agent for the full performance.</p>';
-    h += pies(L, false) + ovCards(L, '');
+    h += pies(L, false) + ovCards(L, '') + tlKpiTable(L) + tlAnalysis(L);
     h += '<div class="sp"></div><div class="card"><h3>🏆 Top 5 leaderboard <button class="btn sm ghost" data-go="#/t/final" style="float:right">By team leader</button></h3><div class="list">' +
       best.slice(0, 5).map(function (a, i) { return '<button class="pitem" data-open-agent="' + a.eid + '"><b style="width:22px;color:var(--p6)">' + (i + 1) + '</b>' + av(a, 'sm') + '<span class="t"><b>' + esc(a.name) + '</b><span class="sm mut">' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + '</span></span><span class="chip g">' + n2(a.final) + ' · ' + esc(a.cat) + '</span></button>'; }).join('') + '</div></div>';
-    h += tlRanking(L) + tlKpiTable(L);
+    h += tlRanking(L);
     return h;
   }
   // one team leader's page: numbers, cards (each card opens that TL's agents) and the agent ranking
@@ -340,7 +400,7 @@
     var h = '';
     if (G.user.role === 'agent' && GX.rosterReminder) h += GX.rosterReminder(a);
     h += '<div class="hero">' + av(a, 'lg') + '<div class="who"><h2>' + esc(a.name) + '</h2><div class="meta">EID ' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + (isOjt(a) ? ' · OJT' : '') + '<br>' + esc(monthLabel(G.month)) + '</div></div><div class="score">' + (a.final == null ? '<b>–</b>' : '<b data-count="' + a.final + '" data-dec="2">0</b>') + '<span>Final · ' + esc(a.cat || '–') + '</span></div></div>';
-    if (a.rawFix && a.rawFix.length) h += '<div class="banner info sm">🧮 <b>Calculated from the raw sheets:</b> ' + a.rawFix.map(function (f) { return ({ sd: 'Service delivery', fcr: 'FCR', dkb: 'DKB' })[f.k]; }).join(', ') + ' (the KPI sheet value differed from the raw sheet). Score, total, final and category were re-calculated with the KPI sheet rules.</div>';
+    if (a.rawFix && a.rawFix.length) h += '<div class="banner info sm">🧮 <b>Calculated from the raw sheets:</b> ' + a.rawFix.map(function (f) { return ({ sd: 'Service delivery', fcr: 'FCR', dkb: 'DKB', ce: 'Critical Error', emp: 'Empathy', esc: 'Escalation accuracy' })[f.k]; }).join(', ') + ' (the KPI sheet had no data or a different value). Score, total, final and category were re-calculated with the KPI sheet rules.</div>';
     if (a.rw) h += '<div class="banner ' + (a.noDuty ? '' : 'info') + ' sm"><div>' + (a.noDuty ? '🛌 <b>No roster duty</b> in the data period (Dayoff / Withdraw / NTR only), so no score is calculated.<br>' : (a.partial ? '⚠️ <b>Partial score</b> — some items had no data.<br>' : '')) + 'This person is <b>not in the KPI sheet</b>; every number comes from the raw sheets, scored with the same formulas as the KPI sheet.' + ((a.rwNote || []).length > 1 ? '<ul class="rwn">' + (a.rwNote || []).slice(1).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div></div>';
     h += '<div class="grid">';
     G.params.forEach(function (p) { if (a.p[p.k]) h += pcard(p.k, a.p[p.k], '#/d/' + (p.k === 'lhc' ? 'lag' : p.k), a); });

@@ -9,11 +9,13 @@
   var PAGE = 30;
 
   function scope() { return G.agentsFor(G.proc); }
+  var party = '';
+  function calls(a) { var c = a.q.calls; return party ? c.filter(function (x) { return x.ap === party; }) : c; }
   function isValid(s) { return /^valid$/i.test(s.v); }
   function counts(a) {
-    var c = a.q.calls;
+    var c = calls(a);
     return {
-      n: a.q.n || c.length,
+      n: party ? c.length : (a.q.n || c.length),
       ce: c.filter(function (x) { return x.ce; }).length,
       nce: c.filter(function (x) { return x.nce; }).length,
       rtc: c.filter(function (x) { return x.rtc === 'F'; }).length,
@@ -34,9 +36,9 @@
   }
   // the list of detailed items for one agent and one tab
   function itemsOf(a, k, who) {
-    if (k === 'ce') return a.q.calls.filter(function (c) { return c.ce; }).map(function (c) { return G.callItem(c, a, who); });
-    if (k === 'nce') return a.q.calls.filter(function (c) { return c.nce; }).map(function (c) { return G.callItem(c, a, who); });
-    if (k === 'rtc') return a.q.calls.filter(function (c) { return c.rtc === 'F'; }).map(function (c) { return G.callItem(rtcOnly(c), a, who); });
+    if (k === 'ce') return calls(a).filter(function (c) { return c.ce; }).map(function (c) { return G.callItem(c, a, who); });
+    if (k === 'nce') return calls(a).filter(function (c) { return c.nce; }).map(function (c) { return G.callItem(c, a, who); });
+    if (k === 'rtc') return calls(a).filter(function (c) { return c.rtc === 'F'; }).map(function (c) { return G.callItem(rtcOnly(c), a, who); });
     return a.sd.filter(function (s) { return !sdValidOnly || isValid(s); }).map(function (s) { return sdItem(s, who ? a : null); });
   }
   function countFor(a, k) { var c = counts(a); return k === 'ce' ? c.ce : k === 'nce' ? c.nce : k === 'rtc' ? c.rtc : c.sd; }
@@ -97,7 +99,7 @@
         var hay = (a.name + ' ' + a.eid + ' ' + a.tl).toLowerCase();
         if (hay.indexOf(ql) < 0) {
           // also match a call / ticket id
-          var ids = k === 'sd' ? a.sd.map(function (s) { return s.t; }) : a.q.calls.map(function (c) { return c.id; });
+          var ids = k === 'sd' ? a.sd.map(function (s) { return s.t; }) : calls(a).map(function (c) { return c.id; });
           if (!ids.some(function (i) { return String(i).toLowerCase().indexOf(ql) >= 0; })) return;
         }
       }
@@ -162,13 +164,14 @@
   function draw() {
     var b = $('#auBox'); if (!b) return;
     b.innerHTML = tab === 'dash' ? dash() : tab === 'dkb' ? dkTab() : listTab(tab);
+    var pb = $('#auParty'); if (pb) pb.innerHTML = tab === 'dkb' ? '' : '<label class="sm mut">Audit by</label><select id="auParty2"><option value=""' + (!party ? ' selected' : '') + '>All Audit</option><option value="GP"' + (party === 'GP' ? ' selected' : '') + '>GP Audit</option><option value="Genex"' + (party === 'Genex' ? ' selected' : '') + '>Genex Audit</option></select>' + (party && tab === 'sd' ? '<span class="sm mut">Service Delivery complaints are not split by auditor.</span>' : '') + (party ? '<span class="chip p">' + party + ' audited calls only</span>' : '');
     $('#auTabs').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.aut === tab); });
   }
   G.pages.audit = function () {
     if (G.user.role !== 'admin') return '<div class="empty card">Audit Data is for the admin only.</div>';
     setTimeout(draw, 0);
     return '<div class="page-title"><h2>Audit Data</h2><span class="chip p">' + (G.proc === 'All' ? 'Premium + Mass' : G.proc) + '</span><span class="chip c">' + esc(G.monthLabel(G.month)) + '</span></div>' +
-      '<div class="tabs" id="auTabs">' + TABS.map(function (t) { return '<button data-aut="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="auBox"></div>';
+      '<div class="au-party" id="auParty"></div><div class="tabs" id="auTabs">' + TABS.map(function (t) { return '<button data-aut="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="auBox"></div>';
   };
 
   document.addEventListener('click', function (e) {
@@ -181,7 +184,7 @@
     if ((el = e.target.closest('[data-aumore]'))) { limit += PAGE; draw(); return; }
     if ((el = e.target.closest('[data-ausd]'))) { sdValidOnly = el.dataset.ausd === '1'; limit = PAGE; draw(); return; }
   });
-  document.addEventListener('change', function (e) { var dm = { dkTL: 'tl', dkSk: 'sk', dkSt: 'st', dkDt: 'dt', dkSh: 'sh' }[e.target.id]; if (dm) { DK[dm] = e.target.value; limit = PAGE; draw(); return; } if (e.target.id === 'auTL') { fTL = e.target.value; limit = PAGE; draw(); } });
+  document.addEventListener('change', function (e) { if (e.target.id === 'auParty2') { party = e.target.value; limit = PAGE; draw(); return; } var dm = { dkTL: 'tl', dkSk: 'sk', dkSt: 'st', dkDt: 'dt', dkSh: 'sh' }[e.target.id]; if (dm) { DK[dm] = e.target.value; limit = PAGE; draw(); return; } if (e.target.id === 'auTL') { fTL = e.target.value; limit = PAGE; draw(); } });
   document.addEventListener('input', function (e) {
     if (e.target.id !== 'auQ' && e.target.id !== 'dkQ') return;
     var t = e.target, isDk = t.id === 'dkQ'; if (isDk) DK.q = t.value; else q = t.value; limit = PAGE; clearTimeout(t._t);

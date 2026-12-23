@@ -1,5 +1,5 @@
 /* Service worker: network-first, offline fallback. BUMP THE VERSION on every release. */
-const VERSION = 'gx-v15';
+const VERSION = 'gx-v16';
 const CORE = ['./', 'index.html', 'supervisor.html', 'css/app.css', 'js/auth.js', 'js/store.js', 'js/app.js', 'js/forms.js', 'js/sup.js', 'js/audit.js', 'js/apk.js', 'js/voice.js', 'js/fx.js', 'js/updater.js', 'js/boot.js',
   'js/core/decrypt.js', 'js/core/xlsx_mini.js', 'js/core/build_core.js', 'vendor/jszip.min.js', 'vendor/cfb.min.js',
   'assets/genex-logo-white.png', 'assets/genex-logo-purple.png', 'manifest.webmanifest', 'config.json', 'icons/icon-192.png', 'icons/icon-512.png'];

@@ -446,8 +446,8 @@
     var qc = cols(qhd, {
       call: ['Call ID String', 'Call ID'], ani: ['ANI'], vdi: ['VDI ID', 'Evaluatee NT Login'], nt: ['Evaluatee NT Login'], agent: ['Agent Name'], tl: ['Team Leader', 'TL Name', 'TL'],
       start: ['Local Start Time'], ce: ['Critical Error'], rtc: ['RTC'], ep: ['Total Emp Parameter Pass Count'], ef: ['Total Emp Parameter Fail Count'],
-      rtcp: ['RTC Pass'], rtcf: ['RTC Fail'], remarks: ['Error Remarks'], topic: ['Topic'], comments: ['Audit Comments'], eval: ['Eval Date'], skill: ['Skill']
-    }, ['ani', 'nt', 'agent', 'tl', 'start', 'rtc', 'rtcp', 'rtcf', 'remarks', 'topic', 'comments', 'eval', 'skill'], qName);
+      rtcp: ['RTC Pass'], rtcf: ['RTC Fail'], remarks: ['Error Remarks'], topic: ['Topic'], comments: ['Audit Comments'], eval: ['Eval Date'], skill: ['Skill'], party: ['Audit Party']
+    }, ['ani', 'nt', 'agent', 'tl', 'start', 'rtc', 'rtcp', 'rtcf', 'remarks', 'topic', 'comments', 'eval', 'skill', 'party'], qName);
     // parameter triples:  "1.1 Warm Greetings"  -> value, (value), comment
     var paramCols = [];
     qhd.forEach(function (hv, i) { var t = str(hv); if (/^\d+\.[1-9]\d*\s/.test(t) && !/^6\./.test(t) && !/^9\./.test(t)) paramCols.push({ i: i, name: t.replace(/\s+/g, ' ') }); });
@@ -500,6 +500,7 @@
       var q = a5.q; q.n++; if (isCE) q.ce++; if (isNCE) q.nce++; q.ep += epv; q.ef += efv; q.rp += rtcPass; q.rf += rtcFail;
       var call = { id: str(row[qc.call]), no: maskNum(qc.ani >= 0 ? row[qc.ani] : ''), d: qc.start >= 0 ? isoDay(row[qc.start]) : null };
       if (isCE) call.ce = 1; if (isNCE) call.nce = 1;
+      if (qc.party >= 0 && str(row[qc.party])) call.ap = /^gp$/i.test(str(row[qc.party])) ? 'GP' : /^genex$/i.test(str(row[qc.party])) ? 'Genex' : str(row[qc.party]);
       call.ep = epv; call.ef = efv;
       if (qc.rtc >= 0 && str(row[qc.rtc])) call.rtc = norm(row[qc.rtc]) === 'fail' ? 'F' : norm(row[qc.rtc]) === 'pass' ? 'P' : str(row[qc.rtc]);
       if (ceItems.length) call.ci = ceItems; if (nceItems.length) call.ni = nceItems;
@@ -715,17 +716,21 @@
     var rawFixed = [];
     if (scorer) agents.forEach(function (a) {
       if (a.section !== secReg.name || a.total == null || (opt.skipNames && opt.skipNames[nameKey(a.name)])) return;
-      var fx = [], raw = {};
+      var fx = [], raw = {}, q0 = a.q || {};
+      function gap(k, rv, tol) { var o = a.p[k]; if (!o || rv == null || !isFinite(rv)) return; if (o.v == null || Math.abs(rv - o.v) > (tol || 1e-4)) raw[k] = rv; }
       if (a.p.sd && a.p.sd.v != null) { var okS = a.sd.filter(function (x) { return /^valid$/i.test(x.v) && /^agent$/i.test(x.eb); }).length; if ((a.p.sd.v > 0 ? 1 : 0) !== (okS > 0 ? 1 : 0)) raw.sd = okS; }
-      if (a.p.fcr && a.p.fcr.v != null && a.fc && a.fc.calls) { var fv = a.fc.fcr / a.fc.calls; if (Math.abs(fv - a.p.fcr.v) > 1e-4) raw.fcr = fv; }
-      if (a.p.dkb && a.p.dkb.v != null && a.dk.length) { var dv = a.dk.filter(function (x) { return x[1] === 'P'; }).length / a.dk.length; if (Math.abs(dv - a.p.dkb.v) > 1e-4) raw.dkb = dv; }
+      if (a.fc && a.fc.calls) gap('fcr', a.fc.fcr / a.fc.calls);
+      if (a.dk.length) gap('dkb', a.dk.filter(function (x) { return x[1] === 'P'; }).length / a.dk.length);
+      if (q0.n) gap('ce', q0.ce / q0.n);
+      if (q0.ep + q0.ef > 0) gap('emp', q0.ep / (q0.ep + q0.ef));
+      if (a.es && a.es.v + a.es.i > 0) gap('esc', a.es.v / (a.es.v + a.es.i));
       var ks = Object.keys(raw); if (!ks.length) return;
-      ks.forEach(function (k) { var o = a.p[k], old = o.v; o.v = round(raw[k]); o.s = round(scorer.pts[k](raw[k])); o.st = statusOf(secReg.spec[k], o.s); fx.push({ k: k, from: old, to: o.v }); });
+      ks.forEach(function (k) { var o = a.p[k], old = o.v; o.v = round(raw[k]); delete o.vt; o.s = round(scorer.pts[k](raw[k])); o.st = statusOf(secReg.spec[k], o.s); fx.push({ k: k, from: old, to: o.v }); });
       var pp = {}; PARAMS.forEach(function (pm) { if (a.p[pm.k]) pp[pm.k] = a.p[pm.k].s; });
       var oldFinal = a.final; a.total = round(scorer.total(pp)); a.final = round(scorer.final(pp, scorer.total(pp))); a.cat = scorer.cat(a.final);
       a.rawFix = fx; rawFixed.push({ eid: a.eid, name: a.name, tl: a.tl, fix: fx, finalFrom: oldFinal, finalTo: a.final });
     });
-    if (rawFixed.length) log('RAW values used instead of the KPI sheet for ' + rawFixed.length + ' agent(s) (Service delivery / FCR / DKB differed from the raw sheets); score, total, final and category recalculated with the KPI sheet rules:\n' + rawFixed.map(function (r) { return '        - ' + r.eid + ' ' + r.name + ': ' + r.fix.map(function (f) { return f.k + ' ' + f.from + ' -> ' + f.to; }).join(', ') + ' | final ' + r.finalFrom + ' -> ' + r.finalTo; }).join('\n'));
+    if (rawFixed.length) log('RAW values used instead of the KPI sheet for ' + rawFixed.length + ' agent(s) (CE / Empathy / FCR / Escalation / Service delivery / DKB were missing or different in the KPI sheet); score, total, final and category recalculated with the KPI sheet rules:\n' + rawFixed.map(function (r) { return '        - ' + r.eid + ' ' + r.name + ': ' + r.fix.map(function (f) { return f.k + ' ' + f.from + ' -> ' + f.to; }).join(', ') + ' | final ' + r.finalFrom + ' -> ' + r.finalTo; }).join('\n'));
 
     var asOf = { attendance: lastAtt, dkb: lastDkb, quality: qlt.asOf.ce || '', escalation: qlt.asOf.esc || '' };
     log('Done: ' + agents.length + ' agents in ' + (Date.now() - T0) + ' ms');
