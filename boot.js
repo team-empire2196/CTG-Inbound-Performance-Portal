@@ -1,0 +1,118 @@
+/* boot.js - start-up: config, theme, login screen, welcome screen, service worker. */
+(function () {
+  'use strict';
+  var G = window.GX, $ = G.$, esc = G.esc;
+  var QUOTES = [
+    ['Quality is not an act, it is a habit.', 'গুণমান কোনো একদিনের কাজ নয়, এটি একটি অভ্যাস।'],
+    ['Every call is a chance to make someone’s day better.', 'প্রতিটি কল একজনের দিন সুন্দর করার সুযোগ।'],
+    ['Small improvements every day lead to big results.', 'প্রতিদিনের ছোট উন্নতিই বড় সাফল্য আনে।'],
+    ['Great teams are built on trust and consistency.', 'বিশ্বাস আর ধারাবাহিকতাই দারুণ টিম গড়ে।'],
+    ['Listen first, then solve.', 'আগে শোনো, তারপর সমাধান করো।']
+  ];
+  function greeting() {
+    var h = new Date().getHours();
+    return h < 5 ? ['Good night', 'শুভ রাত্রি'] : h < 12 ? ['Good morning', 'শুভ সকাল'] : h < 17 ? ['Good afternoon', 'শুভ অপরাহ্ণ'] : h < 20 ? ['Good evening', 'শুভ সন্ধ্যা'] : ['Good evening', 'শুভ রাত্রি'];
+  }
+  function show(id) { ['login', 'welcome'].forEach(function (x) { $('#' + x).hidden = x !== id; }); $('#app').hidden = id !== 'app'; }
+
+  /* ---- 3 second welcome. Three looks: agent / executive (CTG Genex) / creator (Niloy) ---- */
+  function letters(str, t0) {
+    var i = 0;
+    return String(str).split(/\s+/).map(function (w) {
+      return '<span class="wd">' + w.split('').map(function (c) { return '<span class="ch" style="animation-delay:' + (t0 + (i++) * 0.035).toFixed(3) + 's">' + esc(c) + '</span>'; }).join('') + '</span>';
+    }).join(' ');
+  }
+  function sparks(cv) {
+    var ctx = cv.getContext('2d'), W = cv.width = cv.offsetWidth * 1, H = cv.height = cv.offsetHeight * 1, P = [], st = [], t0 = performance.now(), COL = ['#26c2d9', '#8dc63f', '#ffffff', '#ffd666', '#c58be0'], bursts = [0.25, 1.15, 1.9];
+    for (var i = 0; i < 70; i++) st.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.28 });
+    function burst(cx, cy) { for (var k = 0; k < 90; k++) { var an = Math.random() * 6.283, sp = Math.random() * 7 + 2; P.push({ x: cx, y: cy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 1.5, life: 1, c: COL[k % COL.length], r: Math.random() * 2.6 + 1 }); } }
+    var fired = {}, raf;
+    (function frame(now) {
+      var t = (now - t0) / 1000; ctx.clearRect(0, 0, W, H);
+      st.forEach(function (s) { ctx.globalAlpha = .35 + .35 * Math.sin(t * 3 + s.ph); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill(); });
+      bursts.forEach(function (b, i) { if (t >= b && !fired[i]) { fired[i] = 1; burst(W * (i === 0 ? .5 : i === 1 ? .22 : .78), H * (i === 0 ? .36 : .3)); } });
+      P.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .12; p.vx *= .985; p.life -= .014; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); });
+      P = P.filter(function (p) { return p.life > 0; });
+      if (t < 3.4) raf = requestAnimationFrame(frame);
+    })(t0);
+    return function () { cancelAnimationFrame(raf); };
+  }
+  function welcome(user, done) {
+    var el = $('#welcome'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var a = user.role === 'agent' ? G.byEid[user.eid] : null, kind = a ? 'agent' : user.role === 'supervisor' ? 'sup' : (user.style === 'creator' ? 'creator' : 'exec');
+    var g = greeting(), L = G.db.agents, reg = L.filter(function (x) { return !G.isOjt(x) && x.final != null; });
+    var avg = reg.length ? reg.reduce(function (s, x) { return s + x.final; }, 0) / reg.length : 0, mon = G.monthLabel(G.db.month).split(' ')[0];
+    function stat(l, v) { return '<div><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
+    var cn = G.cfg.creditName || 'Md Ariful Mowla Neloy', cr = G.cfg.creditRole || 'Senior Executive';
+    var html = '<div class="w-fx" aria-hidden="true">' + (kind === 'creator' ? '<canvas></canvas><i class="w-flare"></i>' : '<i class="w-ring"></i><i class="w-ring"></i><i class="w-ring"></i>') + '</div><div class="w-box">';
+    if (kind === 'agent') {
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(a.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
+        '<h2 class="w-name">' + letters(a.name, .55) + '</h2><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
+        '<div class="w-stats">' + stat('Final score', G.n2(a.final)) + stat('Category', a.cat || '–') + stat('Month', mon) + '</div>';
+    } else if (kind === 'sup') {
+      var team = L.filter(function (x) { return G.norm(x.tl) === G.norm(user.name); }), tr = team.filter(function (x) { return !G.isOjt(x) && x.final != null; });
+      var tavg = tr.length ? tr.reduce(function (s, x) { return s + x.final; }, 0) / tr.length : null;
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(user.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
+        '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">Supervisor · CTG Operations</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
+        '<div class="w-stats">' + stat('Team members', team.length) + stat('Team avg final', G.n2(tavg)) + stat('Month', mon) + '</div>';
+    } else if (kind === 'exec') {
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-line"></div><div class="w-eyebrow">Welcome</div>' +
+        '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">' + esc(user.title) + '</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + ' — Genex PLC · CTG Operations</p>' +
+        '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
+    } else {
+      html += '<div class="w-crown">♛</div><div class="w-hello">Hello Creator</div><div class="w-ava"><b>' + esc(G.initials(user.name)) + '</b></div>' +
+        '<h2 class="w-name">' + letters(user.name, .7) + '</h2><div class="w-role">★ Creator of this portal ★</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
+        '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
+    }
+    // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
+    var secs = kind === 'agent' || kind === 'sup' ? 5 : 3;
+    html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
+    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind); el.innerHTML = html; show('welcome');
+    var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
+    var stop = kind === 'creator' && !reduce ? sparks($('canvas:not(.fx-cv)', el)) : null, finished = false, timer;
+    function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }
+    el.onclick = fin; timer = setTimeout(fin, secs * 1000);
+  }
+
+  function enter(user, withWelcome) {
+    G.user = user;
+    if (user.role === 'supervisor') {
+      var okSup = G.supNames().filter(function (n) { return G.norm(n) === G.norm(user.name); })[0];
+      if (!okSup) { GxAuth.clear(); G.user = null; show('login'); showErr('This supervisor name is not in the data.'); return; }
+      GxStore.setSupervisor(okSup, user.key); user.name = okSup;
+    }
+    if (user.role === 'agent' && !G.byEid[user.eid]) { GxAuth.clear(); G.user = null; show('login'); showErr('This Employee ID is not in the ' + G.monthLabel(G.db.month) + ' data.'); return; }
+    var start = function () { show('app'); G.buildShell(); if (!location.hash || location.hash === '#') location.hash = '#/' + G.homeId(); else G.renderView(); };
+    if (withWelcome) welcome(user, start); else start();
+  }
+  function showErr(m) { var e = $('#lgErr'); e.textContent = m; e.hidden = !m; }
+
+  var SUPMODE = document.body.dataset.mode === 'supervisor';
+  async function boot() {
+    try { var th = localStorage.getItem('gx_theme'); G.setTheme(th || 'light'); } catch (e) { G.setTheme('light'); }
+    try { G.cfg = await G.fetchJson('config.json'); } catch (e) { G.cfg = {}; }
+    GxStore.init(G.cfg);
+    try {
+      try { G.months = await G.fetchJson('data/months.json'); } catch (e) { G.months = []; }
+      await G.loadMonth();
+      if (!G.months.length) G.months = [{ key: G.db.month, label: G.db.month }];
+    } catch (e) {
+      show('login'); showErr('Data could not be loaded (' + e.message + '). Upload data/dashboard.json first.'); return;
+    }
+    var s = GxAuth.load(); if (s) { enter(s, false); } else show('login');
+    $('#lgShow').onclick = function () { var p = $('#lgPass'); p.type = p.type === 'password' ? 'text' : 'password'; this.textContent = p.type === 'password' ? 'Show' : 'Hide'; };
+    $('#loginForm').onsubmit = async function (ev) {
+      ev.preventDefault(); showErr('');
+      var u = $('#lgUser').value, p = $('#lgPass').value, btn = this.querySelector('button[type=submit]'); btn.disabled = true;
+      var r = SUPMODE ? await GxAuth.loginSupervisor(u, p, G.supNames()) : await GxAuth.login(u, p); btn.disabled = false;
+      if (!r) {
+        var isSup = !SUPMODE && G.supNames().some(function (n) { return G.norm(n) === G.norm(u); });
+        showErr(isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.'); return;
+      }
+      GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
+    };
+    window.addEventListener('hashchange', function () { if (G.user) G.renderView(); });
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  boot();
+})();
