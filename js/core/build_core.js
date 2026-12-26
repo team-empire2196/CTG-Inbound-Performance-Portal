@@ -31,10 +31,10 @@
   function cut(s, n) { s = str(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
   // mask a phone-like number: keep only the last 3 digits
-  function maskNum(s) { var d = str(s).replace(/\D/g, ''); return d.length >= 4 ? '••••••' + d.slice(-3) : (d ? '•••' : ''); }
-  function maskText(t) {
-    return str(t).replace(/(\+?\d[\d \-]{6,}\d)/g, function (m) { var d = m.replace(/\D/g, ''); return d.length >= 8 ? '••••••' + d.slice(-3) : m; });
-  }
+  // Owner decision: customer numbers are shown in FULL everywhere (CE/NCE calls, escalations, complaints).
+  // The helpers keep their names for compatibility but no longer mask anything.
+  function maskNum(s) { return str(s); }
+  function maskText(t) { return str(t); }
   function stripGps(t) {
     return t
       .replace(/\b(?:lat(?:itude)?|long(?:itude)?|lng|gps(?:\s*location)?)\s*(?:and|\/|&)?\s*(?:lat(?:itude)?|long(?:itude)?|lng)?\s*[:=\-]?\s*-?\d{1,3}\.\d+(?:\s*[,;\/]\s*-?\d{1,3}\.\d+)?/gi, '[GPS removed]')
