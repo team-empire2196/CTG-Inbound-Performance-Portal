@@ -208,10 +208,11 @@
       '<div class="f"><label>Web app link<input id="suUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(S.url()) + '"></label><div class="row"><button class="btn primary" id="suSave">Save</button><button class="btn" id="suTest">Test connection</button></div><div id="suOut"></div>' +
       '<label>Admin key (for this session)<input id="suKey" type="password" placeholder="ADMIN_KEY" autocomplete="off"></label><button class="btn" id="suKeySave">Save key</button></div>');
     $('#suClose').onclick = G.closeModal;
-    $('#suSave').onclick = function () { S.setUrl($('#suUrl').value); toast('Saved', 'ok'); };
+    $('#suSave').onclick = function () { try { S.setUrl($('#suUrl').value); toast('Saved', 'ok'); } catch (e) { toast(e.message, 'err'); } };
     $('#suKeySave').onclick = function () { S.setAdminKey($('#suKey').value.trim()); toast('Admin key kept until logout', 'ok'); };
     $('#suTest').onclick = async function () {
-      S.setUrl($('#suUrl').value); var o = $('#suOut'); o.innerHTML = '<div class="banner info sm">Testing…</div>';
+      try { S.setUrl($('#suUrl').value); } catch (e) { $('#suOut').innerHTML = '<div class="banner bad sm">' + esc(e.message) + '</div>'; return; }
+      var o = $('#suOut'); o.innerHTML = '<div class="banner info sm">Testing…</div>';
       try { var j = await S.health(); o.innerHTML = '<div class="banner info sm">✅ Connected. ' + esc(j.service || '') + ' v' + esc(j.version || '') + (j.adminKeySet === false ? ' — <b>ADMIN_KEY is not set yet</b> in Script properties.' : '') + '</div>'; }
       catch (e) { o.innerHTML = '<div class="banner bad sm">' + esc(e.message) + '</div>'; }
     };

@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# Excel source files and secrets - NEVER commit these
+*.xlsx
+*.xls
+*.xlsb
+.env
+.env.*
+!.env.example
+
+# build artifacts / logs
+*.log
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
+
+# the Android APK is distributed separately (large binary) - site URL app/Genex-CTG.apk, not stored in Git
+app/*.apk

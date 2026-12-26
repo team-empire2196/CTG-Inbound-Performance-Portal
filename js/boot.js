@@ -1,7 +1,7 @@
 /* boot.js - start-up: config, theme, login screen, welcome screen, service worker. */
 (function () {
   'use strict';
-  var G = window.GX, $ = G.$, esc = G.esc;
+  var G = window.GX, $ = G.$, esc = G.esc, toast = G.toast;
   var QUOTES = [
     ['Quality is not an act, it is a habit.', 'গুণমান কোনো একদিনের কাজ নয়, এটি একটি অভ্যাস।'],
     ['Every call is a chance to make someone’s day better.', 'প্রতিটি কল একজনের দিন সুন্দর করার সুযোগ।'],
@@ -103,17 +103,33 @@
       show('login'); showErr('Data could not be loaded (' + e.message + '). Upload data/dashboard.json first.'); return;
     }
     var s = GxAuth.load(); if (s) { enter(s, false); } else show('login');
+    if (GxAuth.needsRotation && GxAuth.needsRotation()) console.warn('[portal] Some login records still use the legacy unsalted SHA-256 format. Run scripts/make_hash.js and paste the new lines into js/auth.js (see README).');
     $('#lgShow').onclick = function () { var p = $('#lgPass'); p.type = p.type === 'password' ? 'text' : 'password'; this.textContent = p.type === 'password' ? 'Show' : 'Hide'; };
     $('#loginForm').onsubmit = async function (ev) {
       ev.preventDefault(); showErr('');
+      if (!GxAuth.ready()) { showErr('This page must be opened over HTTPS (or on localhost) to sign in - the browser blocks the password check on insecure origins.'); return; }
+      var wait = GxAuth.loginGate();
+      if (wait) { showErr('Too many failed attempts. Please try again in ' + wait + ' s.'); return; }
       var u = $('#lgUser').value, p = $('#lgPass').value, btn = this.querySelector('button[type=submit]'); btn.disabled = true;
       var r = SUPMODE ? await GxAuth.loginSupervisor(u, p, G.supNames()) : await GxAuth.login(u, p); btn.disabled = false;
       if (!r) {
-        var isSup = !SUPMODE && G.supNames().some(function (n) { return G.norm(n) === G.norm(u); });
-        showErr(isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.'); return;
+        var n = GxAuth.loginFail(), left = Math.max(0, 5 - n);
+        var isSup = !SUPMODE && G.supNames().some(function (x) { return G.norm(x) === G.norm(u); });
+        var msg = isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.';
+        if (!isSup && n >= 1 && left > 0) msg += ' (' + left + ' attempt' + (left === 1 ? '' : 's') + ' left before a short lockout)';
+        showErr(msg); return;
       }
-      GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
+      GxAuth.loginOk(); GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
     };
+    // keep the session alive while the user is active (idle timeout is enforced by GxAuth.load)
+    var lastTouch = 0;
+    ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(function (ev) {
+      document.addEventListener(ev, function () { var n = Date.now(); if (n - lastTouch > 60000) { lastTouch = n; GxAuth.touch(); } }, { passive: true });
+    });
+    // expire the session even when the user does nothing
+    setInterval(function () {
+      if (G.user && !GxAuth.load()) { GxAuth.clear(); G.user = null; toast('Session expired - please sign in again', 'err'); setTimeout(function () { location.hash = ''; location.reload(); }, 1200); }
+    }, 60000);
     window.addEventListener('hashchange', function () { if (G.user) G.renderView(); });
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
   }

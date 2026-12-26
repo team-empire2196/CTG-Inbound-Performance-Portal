@@ -17,12 +17,36 @@
   function av(a, cls) { return '<div class="avatar ' + (cls || '') + '">' + esc(initials(a.name)) + '</div>'; }
   function toast(msg, kind) { var t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg; $('#toasts').appendChild(t); setTimeout(function () { t.remove(); }, kind === 'err' ? 6000 : 3000); }
   function localDay(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var lastFocus = null;
   function modal(html, cls) {
-    var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '" role="dialog">' + html + '</div>'; m.hidden = false;
+    var m = $('#modal');
+    lastFocus = document.activeElement;
+    m.innerHTML = '<div class="sheet ' + (cls || '') + '" role="dialog" aria-modal="true">' + html + '</div>';
+    m.hidden = false;
     m.onclick = function (e) { if (e.target === m) closeModal(); };
+    document.addEventListener('keydown', trapKeys);
+    var f = m.querySelector('input, select, textarea, button');
+    if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 30);
     return m;
   }
-  function closeModal() { var m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+  function trapKeys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+    if (e.key !== 'Tab') return;
+    var m = $('#modal'); if (!m || m.hidden) return;
+    var f = $$('input, select, textarea, button, a[href]', m).filter(function (el) {
+      return !el.disabled && (el.offsetParent !== null || el === document.activeElement);
+    });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function closeModal() {
+    var m = $('#modal'); m.hidden = true; m.innerHTML = '';
+    document.removeEventListener('keydown', trapKeys);
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+    lastFocus = null;
+  }
   function countUp(el, to, dec, suffix) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || isNaN(to)) { el.textContent = to.toFixed(dec) + (suffix || ''); return; }
     var t0 = performance.now(), D = 600;
@@ -31,27 +55,78 @@
   var STC = { g: 'Full', y: 'Partial', r: 'Zero', n: 'No data' };
 
   /* ---------- data ---------- */
-  async function fetchJson(u) { var r = await fetch(u + (u.indexOf('?') < 0 ? '?v=' : '&v=') + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' -> HTTP ' + r.status); return r.json(); }
+  var FETCH_TIMEOUT = 15000; // ms - a hung request must never leave the user on a blank screen
+  function httpErr(u, status) { var e = new Error(u + ' -> HTTP ' + status); e.retriable = status >= 500; return e; }
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  async function fetchJson(u, opts) {
+    opts = opts || {};
+    var tries = opts.retries == null ? 2 : opts.retries, to = opts.timeout || FETCH_TIMEOUT;
+    var url = u + (u.indexOf('?') < 0 ? '?v=' : '&v=') + Date.now(), err;
+    for (var i = 0; i < tries; i++) {
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, to) : null;
+      try {
+        var r = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        if (!r.ok) throw httpErr(u, r.status);
+        return await r.json();
+      } catch (e) {
+        err = e;
+        if (e.retriable == null) e.retriable = !/HTTP \d+/.test(String(e.message));
+        if (!e.retriable || i + 1 >= tries) break;
+        await sleep(400 * (i + 1));
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    throw err;
+  }
   function useDb(db, months) {
-    G.db = db; G.month = db.month;
+    // a broken/partial data file must degrade, not blank the app with a TypeError
+    db = (db && typeof db === 'object') ? db : {};
+    if (!Array.isArray(db.agents)) db.agents = [];
+    if (!db.processes || typeof db.processes !== 'object') db.processes = {};
+    G.db = db; G.month = db.month || '';
     if (months) G.months = months;
-    G.byEid = {}; db.agents.forEach(function (a) { G.byEid[a.eid] = a; });
+    G.byEid = {}; db.agents.forEach(function (a) { if (a && a.eid != null) G.byEid[a.eid] = a; });
     var pr = db.processes || {}, first = Object.keys(pr)[0];
-    G.params = first ? pr[first].meta.params : [];
+    G.params = (first && pr[first].meta && pr[first].meta.params) ? pr[first].meta.params : [];
     G.pmeta = {}; G.params.forEach(function (p) { G.pmeta[p.k] = p; });
     if (G.sel && !G.byEid[G.sel]) G.sel = null;
   }
-  async function loadMonth(key) { useDb(await fetchJson('data/' + (key ? key + '.json' : 'dashboard.json'))); }
+  var loadSeq = 0; // rapid month switching: ignore the answer of a request that is no longer the newest one
+  /* parsed month cache (memory only, 5 min TTL): switching back to a month you just viewed is instant
+   * instead of re-fetching + re-parsing ~2 MB of JSON; anything older is fetched fresh again. */
+  var MONTH_TTL = 5 * 60 * 1000;
+  var monthCache = {};
+  function loadMonth(key) {
+    var seq = ++loadSeq;
+    var url = 'data/' + (key ? key + '.json' : 'dashboard.json');
+    var hit = monthCache[url];
+    if (hit && Date.now() - hit.at < MONTH_TTL) {
+      if (seq !== loadSeq) return Promise.resolve(false);
+      useDb(hit.db);
+      return Promise.resolve(true);
+    }
+    return fetchJson(url).then(function (db) {
+      if (seq !== loadSeq) return false;
+      monthCache[url] = { at: Date.now(), db: db };
+      useDb(db);
+      return true;
+    });
+  }
   // a supervisor only ever sees his/her own team (screen scoping; the data files themselves are the same for everyone)
   function isSup() { return G.user && G.user.role === 'supervisor'; }
   function scoped() { return G.user && G.user.role !== 'admin'; }
   // supervisor: own team (own name); agent: the team of his/her own Team Leader; admin: everything
   function scopeTl() { if (!G.user || G.user.role === 'admin') return null; if (G.user.role === 'supervisor') return G.user.name; var me = G.byEid[G.user.eid]; return me ? me.tl : '__none__'; }
   function mine(a) { var t = scopeTl(); return !t || norm(a.tl) === norm(t); }
-  function myTl() { var a = G.db.agents.filter(mine)[0]; return a ? a.tl : (G.user.role === 'supervisor' ? G.user.name : ''); }
+  function myTl() { if (!G.user) return ''; var a = G.db.agents.filter(mine)[0]; return a ? a.tl : (G.user.role === 'supervisor' ? G.user.name : ''); }
   function agentsFor(proc) { return G.db.agents.filter(function (a) { return mine(a) && (!proc || proc === 'All' || a.process === proc); }); }
   function monthLabel(k) { var m = G.months.filter(function (x) { return x.key === k; })[0]; return m ? m.label : k; }
-  function cur() { var a = G.sel ? G.byEid[G.sel] : null; if (G.user.role === 'agent') return a && mine(a) ? a : G.byEid[G.user.eid]; return a && mine(a) ? a : null; }
+  function cur() {
+    if (!G.user) return null;
+    var a = G.sel ? G.byEid[G.sel] : null;
+    if (G.user.role === 'agent') return a && mine(a) ? a : G.byEid[G.user.eid];
+    return a && mine(a) ? a : null;
+  }
   function isOjt(a) { return /ojt/i.test(a.section || ''); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   // the floor supervisors (= team leaders) of this site; the portal also adds every TL found in the data
@@ -119,10 +194,12 @@
     return { id: p[0] || '', arg: p.slice(1).join('/') };
   }
   function go(h) { if (location.hash === h) renderView(); else location.hash = h; }
-  function homeId() { return G.user.role === 'admin' ? 'overview' : 'perf'; }
+  // an unknown/corrupt role falls back to the most restricted navigation (least privilege)
+  function roleOf() { return (G.user && G.user.role && NAV[G.user.role]) ? G.user.role : 'agent'; }
+  function homeId() { return roleOf() === 'admin' ? 'overview' : 'perf'; }
   function allowed(id) {
-    if (id === 'd') return true; if (id === 't') return true; if (id === 'tl') return G.user.role !== 'agent';
-    return NAV[G.user.role].some(function (n) { return n[0] === id; });
+    if (id === 'd') return true; if (id === 't') return true; if (id === 'tl') return roleOf() !== 'agent';
+    return NAV[roleOf()].some(function (n) { return n[0] === id; });
   }
   var progTimer;
   function progress() {
@@ -132,9 +209,9 @@
 
   /* ---------- shell ---------- */
   function buildShell() {
-    var admin = G.user.role === 'admin', app = $('#app');
+    var role = roleOf(), admin = role === 'admin', app = $('#app');
     var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Dashboard': 'Dashboard', 'Requirement': 'Roster', 'Audit Data': 'Audit', 'Supervisor KPI': 'TL KPI', 'Agent KPI': 'Ag KPI' };
-    var navHtml = NAV[G.user.role].map(function (n, i) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '" style="--i:' + i + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span class="sh">' + (SHORT[n[1]] || n[1]) + '</span><span class="fl">' + n[1] + '</span></a>'; }).join('') + '<div class="nav-ver">Genex CTG &middot; ' + (G.VERSION || '') + '</div>';
+    var navHtml = NAV[role].map(function (n, i) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '" style="--i:' + i + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span class="sh">' + (SHORT[n[1]] || n[1]) + '</span><span class="fl">' + n[1] + '</span></a>'; }).join('') + '<div class="nav-ver">Genex CTG &middot; ' + (G.VERSION || '') + '</div>';
     app.innerHTML =
       '<div class="topbar"></div><header class="hd"><div class="hd-r1">' +
       '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span></button>' +
@@ -636,7 +713,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v20';
+  G.VERSION = 'v21';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });

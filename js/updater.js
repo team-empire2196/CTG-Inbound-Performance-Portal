@@ -35,9 +35,18 @@
   }
   async function putFile(c, path, text, msg, log) {
     var enc = '/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
-    var cur = await gh(enc + '?ref=' + encodeURIComponent(c.branch), 'GET', null, c.tok);
-    await gh(enc, 'PUT', { message: msg, content: b64e(te.encode(text)), branch: c.branch, sha: cur && cur.sha }, c.tok);
-    log('✔ published ' + path + ' (' + Math.round(text.length / 1024) + ' KB)');
+    // fetch the current sha, then publish; if someone committed in between (409), re-fetch once and retry
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var cur = await gh(enc + '?ref=' + encodeURIComponent(c.branch), 'GET', null, c.tok);
+      try {
+        await gh(enc, 'PUT', { message: msg, content: b64e(te.encode(text)), branch: c.branch, sha: cur && cur.sha }, c.tok);
+        log('✔ published ' + path + ' (' + Math.round(text.length / 1024) + ' KB)');
+        return;
+      } catch (e) {
+        if (attempt === 0 && /409|concurrent|does not match/i.test(String(e.message))) { log('… file changed on GitHub meanwhile, retrying ' + path); continue; }
+        throw e;
+      }
+    }
   }
 
   function open() {
@@ -90,8 +99,9 @@
       // publish
       var c = lsGet(), owner = $('#ghOwner').value.trim(), repo = $('#ghRepo').value.trim(), branch = $('#ghBranch').value.trim() || 'main', dir = $('#ghDir').value.trim().replace(/^\/+|\/+$/g, ''), tokIn = $('#ghTok').value.trim();
       var published = false;
+      var tok = null;
       if (owner && repo) {
-        var tok = tokIn || (c.tok ? await openToken(c.tok, pw) : null);
+        tok = tokIn || (c.tok ? await openToken(c.tok, pw) : null);
         if (!tok) throw new Error(c.tok ? 'The saved GitHub token could not be opened with this password. Type the token again.' : 'Type your GitHub token (asked only the first time).');
         log('\nPublishing to GitHub ' + owner + '/' + repo + ' (' + branch + ')…');
         var cfg = { owner: owner, repo: repo, branch: branch, tok: tok }, base = dir ? dir + '/' : '', msg = 'Update performance data ' + month;
@@ -104,14 +114,16 @@
       G.useDb(dash, ml);
       out.innerHTML = '<div class="banner info" style="margin-top:12px">✅ Data is ready for <b>' + esc(monthLabel(month)) + '</b> (' + dash.agents.length + ' agents).' + (published ? ' Published to GitHub. GitHub Pages needs 1–2 minutes; then press Ctrl+F5 (or pull to refresh) on other devices.' : ' GitHub is not set: download the 3 files below and upload them into the <b>data</b> folder of your repository.') + '</div>' +
         (published ? '' : '<div class="row" style="margin-top:8px">' + [['dashboard.json', json], [month + '.json', json], ['months.json', mjson]].map(function (f) { return '<a class="btn" download="' + f[0] + '" href="' + URL.createObjectURL(new Blob([f[1]], { type: 'application/json' })) + '">⬇ ' + f[0] + '</a>'; }).join('') + '</div>');
-      // clear secrets / inputs
-      $('#upPw').value = ''; $('#ghTok').value = ''; $('#upPrem').value = ''; $('#upMass').value = '';
       G.renderView();
     } catch (e) {
       log('\nERROR: ' + (e.code === 'WRONG_PASSWORD' ? 'Wrong Excel password.' : e.message));
       out.innerHTML = '<div class="banner bad" style="margin-top:12px">' + esc(e.code === 'WRONG_PASSWORD' ? 'Wrong Excel password. Nothing was changed.' : e.message) + '</div>';
+    } finally {
+      // wipe secrets from the DOM and memory on every path (success, error, cancel)
+      tok = null; pw = '';
+      ['#upPw', '#ghTok', '#upPrem', '#upMass'].forEach(function (sel) { var el = $(sel); if (el) el.value = ''; });
+      go.disabled = false;
     }
-    go.disabled = false;
   }
   G.pages.updater = open;
 })();

@@ -1,0 +1,17 @@
+{
+  "name": "ctg-inbound-performance-portal",
+  "version": "21.0.0",
+  "private": true,
+  "description": "Genex PLC Chittagong inbound performance portal - static GitHub Pages site (vanilla JS) with a Node toolkit for data builds, credentials and tests.",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/",
+    "hash": "node scripts/make_hash.js",
+    "build:data": "node scripts/build_data.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
