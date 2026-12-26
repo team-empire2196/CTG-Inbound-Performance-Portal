@@ -9,6 +9,8 @@
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
 
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+
   // localStorage can be full (or blocked); callers show the error - never fail silently
   function lsSet(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
