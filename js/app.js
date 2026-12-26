@@ -158,8 +158,10 @@
   function fpts(o, m) { return o.s == null ? '–' : n2(o.s) + ' of ' + n2(o.m != null ? o.m : m) + ' pts'; }
   function pcard(k, o, goto, a) {
     var m = G.pmeta[k] || { label: k };
+    var d = a ? lastDataDate(k, a) : '';
     return '<button class="mcard st-' + (o.st || 'n') + '" data-go="' + goto + '"><span class="lb">' + esc(m.label) + '</span><span class="vl">' + fval(k, o, a) + '</span>' +
-      '<span class="tg">' + (ftarget(k, o) || '&nbsp;') + '</span><span class="pt"><span>' + fpts(o) + '</span><span class="chip">' + STC[o.st || 'n'] + '</span></span></button>';
+      '<span class="tg">' + (ftarget(k, o) || '&nbsp;') + '</span><span class="pt"><span>' + fpts(o) + '</span><span class="chip">' + STC[o.st || 'n'] + '</span></span>' +
+      (d ? '<span class="sm mut" style="font-size:11px">📅 till ' + dshort(d) + '</span>' : '') + '</button>';
   }
   function card(label, value, sub, st, goto, foot) {
     return '<button class="mcard st-' + (st || 'n') + '" data-go="' + goto + '"><span class="lb">' + esc(label) + '</span><span class="vl">' + value + '</span><span class="tg">' + (sub || '&nbsp;') + '</span>' +
@@ -282,13 +284,45 @@
   }
   function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('gx_theme', t); } catch (e) {} var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#1a1222' : '#68267D'; }
   function setActiveNav(id) { $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.nav === id || (id === 'd' && a.dataset.nav === 'perf') || ((id === 't' || id === 'tl') && a.dataset.nav === 'overview')); }); }
-  // "Data updated up to <date>" — the last date of the data file, shown at the top of every page
+  /* ---- per-metric "data updated till" ---- */
+  // the last date on which THIS metric actually has data for this agent
+  // (dkb -> a.dk days, audits -> q.calls dates, aht/csat -> tracker days, breaks -> break rows, everything else -> attendance days)
+  function lastDataDate(k, a) {
+    var ds = [], i, r;
+    var max = function (arr) { arr.sort(); return arr.length ? arr[arr.length - 1] : ''; };
+    if (k === 'dkb' && Array.isArray(a.dk)) { for (i = 0; i < a.dk.length; i++) if (a.dk[i] && a.dk[i][0]) ds.push(String(a.dk[i][0]).slice(0, 10)); return max(ds); }
+    if ((k === 'ce' || k === 'emp' || k === 'fcr' || k === 'esc' || k === 'rtc') && a.q && Array.isArray(a.q.calls)) { for (i = 0; i < a.q.calls.length; i++) if (a.q.calls[i] && a.q.calls[i].d) ds.push(String(a.q.calls[i].d).slice(0, 10)); return max(ds); }
+    if (k === 'aht' && a.ah && Array.isArray(a.ah.days)) { for (i = 0; i < a.ah.days.length; i++) { r = a.ah.days[i]; if (r && r[0] && typeof r[3] === 'number') ds.push(String(r[0]).slice(0, 10)); } return max(ds); }
+    if (k === 'csat' && a.cf && Array.isArray(a.cf.days)) { for (i = 0; i < a.cf.days.length; i++) { r = a.cf.days[i]; if (r && r[0]) ds.push(String(r[0]).slice(0, 10)); } return max(ds); }
+    if (k === 'sd' && Array.isArray(a.sd)) { for (i = 0; i < a.sd.length; i++) if (a.sd[i] && a.sd[i].d) ds.push(String(a.sd[i].d).slice(0, 10)); return max(ds); }
+    if (k === 'brk' && Array.isArray(a.at)) { for (i = 0; i < a.at.length; i++) { r = a.at[i]; if (r && r.d && (r.tb > 0 || r.ob > 0)) ds.push(String(r.d).slice(0, 10)); } if (ds.length) return max(ds); }
+    if (k === 'lag' && Array.isArray(a.at)) { for (i = 0; i < a.at.length; i++) { r = a.at[i]; if (r && r.d && r.tr > 0) ds.push(String(r.d).slice(0, 10)); } if (ds.length) return max(ds); }
+    // everything else (adh, lhc, quiz, kpi/final, …): the agent's overall last data day
+    if (Array.isArray(a.at)) for (i = 0; i < a.at.length; i++) if (a.at[i] && a.at[i].d) ds.push(String(a.at[i].d).slice(0, 10));
+    if (Array.isArray(a.dk)) for (i = 0; i < a.dk.length; i++) if (a.dk[i] && a.dk[i][0]) ds.push(String(a.dk[i][0]).slice(0, 10));
+    if (a.ah && Array.isArray(a.ah.days)) for (i = 0; i < a.ah.days.length; i++) if (a.ah.days[i] && a.ah.days[i][0]) ds.push(String(a.ah.days[i][0]).slice(0, 10));
+    if (a.cf && Array.isArray(a.cf.days)) for (i = 0; i < a.cf.days.length; i++) if (a.cf.days[i] && a.cf.days[i][0]) ds.push(String(a.cf.days[i][0]).slice(0, 10));
+    if (a.q && Array.isArray(a.q.calls)) for (i = 0; i < a.q.calls.length; i++) if (a.q.calls[i] && a.q.calls[i].d) ds.push(String(a.q.calls[i].d).slice(0, 10));
+    if (Array.isArray(a.sd)) for (i = 0; i < a.sd.length; i++) if (a.sd[i] && a.sd[i].d) ds.push(String(a.sd[i].d).slice(0, 10));
+    return max(ds);
+  }
+  // the same, maximum across a list of agents (team "All agents" pages)
+  function teamTill(k, L) { var best = ''; (L || []).forEach(function (a) { var d = lastDataDate(k, a); if (d > best) best = d; }); return best; }
+  function tillLine(dateIso, label, suffix) {
+    if (!dateIso) return '';
+    var dt = new Date(String(dateIso).length === 10 ? dateIso + 'T00:00:00' : dateIso);
+    var txt = isNaN(dt) ? esc(String(dateIso)) : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return '<p class="sm mut" style="margin:0 0 10px">📅 ' + (label ? esc(label) + ' ' : '') + 'data updated till <b>' + txt + '</b>' + (suffix ? ' · ' + esc(suffix) : '') + '</p>';
+  }
+  // top-of-page note: the freshest data day across everyone (NOT the file's upload time)
   function updatedNote() {
-    var iso = G.db && G.db.updatedAt, d = iso ? new Date(iso) : null;
-    var txt = d && !isNaN(d)
-      ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })
-      : esc(String(iso || ''));
-    return '<p class="sm mut" style="margin:0 0 10px">📅 Data updated up to <b>' + txt + '</b> · ' + esc(monthLabel(G.month)) + '</p>';
+    var best = teamTill('kpi', (G.db && G.db.agents) || []);
+    if (!best) {
+      var iso = G.db && G.db.updatedAt, dt = iso ? new Date(iso) : null;
+      if (dt && !isNaN(dt)) return tillLine(dt.toISOString().slice(0, 10), '', monthLabel(G.month));
+      return '';
+    }
+    return tillLine(best, '', monthLabel(G.month));
   }
   function renderView() {
     var r = route();
@@ -305,8 +339,10 @@
       else if (GX.pages[r.id]) html = GX.pages[r.id](r.arg);
       else html = '<div class="empty">Page not found</div>';
     } catch (e) { console.error(e); html = '<div class="banner bad">Something went wrong while drawing this page: ' + esc(e.message) + '</div>'; }
-    if (html && typeof html.then === 'function') { v.innerHTML = '<div class="empty">Loading…</div>'; html.then(function (h2) { if (route().id === r.id) { v.innerHTML = '<div class="view-in">' + updatedNote() + h2 + '</div>'; afterRender(v); } }).catch(function (e) { v.innerHTML = '<div class="banner bad">' + esc(e.message) + '</div>'; }); return; }
-    v.innerHTML = '<div class="view-in">' + updatedNote() + html + '</div>'; afterRender(v);
+    // detail and team pages show their OWN metric-specific "data updated till" line
+    var note = (r.id === 'd' || r.id === 't') ? '' : updatedNote();
+    if (html && typeof html.then === 'function') { v.innerHTML = '<div class="empty">Loading…</div>'; html.then(function (h2) { if (route().id === r.id) { v.innerHTML = '<div class="view-in">' + note + h2 + '</div>'; afterRender(v); } }).catch(function (e) { v.innerHTML = '<div class="banner bad">' + esc(e.message) + '</div>'; }); return; }
+    v.innerHTML = '<div class="view-in">' + note + html + '</div>'; afterRender(v);
   }
   function afterRender(v) {
     $$('[data-count]', v).forEach(function (el) { countUp(el, parseFloat(el.dataset.count), parseInt(el.dataset.dec || '0', 10), el.dataset.suf || ''); });
@@ -530,10 +566,10 @@
     if (a.rw) h += '<div class="banner ' + (a.noDuty ? '' : 'info') + ' sm"><div>' + (a.noDuty ? '🛌 <b>No roster duty</b> in the data period (Dayoff / Withdraw / NTR only), so no score is calculated.<br>' : (a.partial ? '⚠️ <b>Partial score</b> — some items had no data.<br>' : '')) + 'This person is <b>not in the KPI sheet</b>; every number comes from the raw sheets, scored with the same formulas as the KPI sheet.' + ((a.rwNote || []).length > 1 ? '<ul class="rwn">' + (a.rwNote || []).slice(1).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div></div>';
     h += '<div class="grid">';
     G.params.forEach(function (p) { if (a.p[p.k]) h += pcard(p.k, a.p[p.k], '#/d/' + (p.k === 'lhc' ? 'lag' : p.k), a); });
-    h += card('RTC accuracy', rtcPct(a) == null ? '–' : pct(rtcPct(a)), a.q.rf + ' fail · ' + a.q.rp + ' pass', rtcPct(a) == null ? 'n' : a.q.rf ? 'r' : 'g', '#/d/rtc');
-    var lag = lagSec(a); h += card('Lag', lag == null ? '–' : fh(lag), 'Target ready − system ready', lag ? 'y' : 'g', '#/d/lag');
-    h += card('Overbreak', ebSec(a) ? fh(ebSec(a)) : 'None', a.ort && a.ort.eb ? esc(a.ort.eb) : '&nbsp;', ebSec(a) ? 'r' : 'g', '#/d/brk');
-    h += card('KPI breakdown', '📊', 'All points in one table', 'n', '#/d/kpi');
+    h += card('RTC accuracy', rtcPct(a) == null ? '–' : pct(rtcPct(a)), a.q.rf + ' fail · ' + a.q.rp + ' pass' + (lastDataDate('rtc', a) ? ' · 📅 till ' + dshort(lastDataDate('rtc', a)) : ''), rtcPct(a) == null ? 'n' : a.q.rf ? 'r' : 'g', '#/d/rtc');
+    var lag = lagSec(a); h += card('Lag', lag == null ? '–' : fh(lag), 'Target ready − system ready' + (lastDataDate('lag', a) ? ' · 📅 till ' + dshort(lastDataDate('lag', a)) : ''), lag ? 'y' : 'g', '#/d/lag');
+    h += card('Overbreak', ebSec(a) ? fh(ebSec(a)) : 'None', (a.ort && a.ort.eb ? esc(a.ort.eb) : '&nbsp;') + (lastDataDate('brk', a) ? ' · 📅 till ' + dshort(lastDataDate('brk', a)) : ''), ebSec(a) ? 'r' : 'g', '#/d/brk');
+    h += card('KPI breakdown', '📊', 'All points in one table' + (lastDataDate('kpi', a) ? ' · 📅 till ' + dshort(lastDataDate('kpi', a)) : ''), 'n', '#/d/kpi');
     h += '</div>';
     return h;
   }
@@ -557,6 +593,7 @@
     var teamMap = { kpi: 'final', lhc: 'lag', brk: 'brk' }, tk = teamMap[k] || k;
     var allBtn = G.user.role !== 'agent' ? '<a class="btn sm" style="white-space:nowrap" href="#/t/' + enc(tk) + '">👥 All agents</a>' : '';
     var h = '<div class="page-title">' + back() + '<h2>' + esc(T[k] || k) + '</h2><span class="chip p">' + esc(a.name) + '</span>' + allBtn + '</div>', p = a.p;
+    h += tillLine(lastDataDate(k, a));
     var P = p[k]; if (P) h += '<div class="grid c2 d2" style="margin-bottom:12px">' + pcard(k, P, '#/d/' + k, a).replace('data-go', 'data-x') + '</div>';
     var fn = DET[k]; h += fn ? fn(a) : '<div class="empty">No detail for this metric.</div>';
     return h;
@@ -683,6 +720,7 @@
     var by = {}; all.forEach(function (a) { (by[a.tl] = by[a.tl] || []).push(a); });
     var rows = Object.keys(by).map(function (t) { var r = tlMetric(k, by[t]); r.tl = t; r.n = by[t].length; r.proc = by[t][0].process; return r; }).sort(function (x, y) { return y.rank - x.rank; });
     return '<div class="page-title">' + back('#/overview') + '<h2>' + esc(metricTitle(k)) + ' · by Team Leader</h2><span class="chip p">' + (G.proc === 'All' ? 'Premium + Mass' : G.proc) + '</span></div>' +
+      tillLine(teamTill(k, all)) +
       '<p class="sm mut">Ranked best first. Tap a Team Leader to see that team’s agents, then an agent for the full performance.</p>' +
       table([['#'], ['Team Leader'], ['Agents', 'num'], ['Score', 'num'], ['Detail'], ['Status']], rows.map(function (r, i) {
         return '<tr class="clk" data-go="#/t/' + k + '/' + enc(r.tl) + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.tl) + '</b><br><span class="sm mut">' + r.proc + '</span></td><td class="num">' + r.n + '</td><td class="num"><b>' + r.val + '</b></td><td class="sm">' + esc(r.sub) + '</td><td><span class="chip ' + (r.st === 'n' ? '' : r.st) + '">' + STC[r.st] + '</span></td></tr>';
@@ -690,6 +728,7 @@
   }
   function pageTeamAgents(k, L, tl) {
     var m = G.pmeta[k], h = '<div class="page-title">' + back(isSup() ? '#/overview' : scoped() ? '#/perf' : '#/t/' + k) + '<h2>' + esc(metricTitle(k)) + ' · ' + esc(tl) + '</h2><span class="chip p">' + L.length + ' agents</span></div>';
+    h += tillLine(teamTill(k, L));
     if (k === 'final') {
       var cols = G.params.filter(function (p) { return L.some(function (a) { return a.p[p.k]; }); });
       var rows = L.slice().sort(function (a, b) { return (b.final == null ? -9 : b.final) - (a.final == null ? -9 : a.final); }).map(function (a, i) {
@@ -739,7 +778,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v23';
+  G.VERSION = 'v24';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
