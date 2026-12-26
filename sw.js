@@ -1,5 +1,5 @@
 /* Service worker: network-first, offline shell fallback. BUMP THE VERSION on every release. */
-const VERSION = 'gx-24';
+const VERSION = 'gx-25';
 /* Only the static shell is precached. NEVER cache data/*.json or config.json here:
  * they contain agent performance data (names, IDs, phone numbers) and an attacker with
  * device access could read them even after logout - and cached PII would survive data updates.

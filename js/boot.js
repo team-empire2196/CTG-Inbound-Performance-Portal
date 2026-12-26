@@ -131,7 +131,17 @@
       if (G.user && !GxAuth.load()) { GxAuth.clear(); G.user = null; toast('Session expired - please sign in again', 'err'); setTimeout(function () { location.hash = ''; location.reload(); }, 1200); }
     }, 60000);
     window.addEventListener('hashchange', function () { if (G.user) G.renderView(); });
-    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      // ask the browser to re-check sw.js on every load, and reload once when a NEW worker takes
+      // control - so phones never stay stuck on an old cached app version after an update
+      navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) {} }).catch(function () {});
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloaded) return;
+        reloaded = true;
+        try { if (!sessionStorage.getItem('gx_sw_reloaded')) { sessionStorage.setItem('gx_sw_reloaded', '1'); location.reload(); } } catch (e) {}
+      });
+    }
   }
   boot();
 })();
