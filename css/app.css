@@ -491,7 +491,33 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 .kx-nl{font-size:12px}.kx-nlc{min-width:110px}
 .kx-bar-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.kx-bar-h h3{margin:0}
 @media(max-width:600px){.kx-t{font-size:12px}.kx-t input,.kx-t select{width:70px}.kx-nlc{min-width:90px}}
-@media(max-width:600px){.kx-it th:nth-child(2),.kx-it td:nth-child(2){display:none}.kx-t th,.kx-t td{padding:7px 4px}.kx-t th{font-size:10px}.kx-nlc{min-width:0}.kx-it .kx-sec td{display:table-cell}}
+/* mobile: each KPI item becomes a stacked card (Parameter / ACTUAL + POINTS / WHAT-IF / TO IMPROVE) */
+@media(max-width:600px){
+  .kx-it thead{display:none}
+  .kx-it,.kx-it tbody{display:block;width:100%}
+  .kx-it tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;background:var(--card,#fff);border:1px solid var(--line,#e6e1ec);border-left:4px solid var(--p6);border-radius:14px;padding:12px;margin:0 0 12px}
+  .kx-it tr.kx-sec{display:block;background:none;border:0;border-radius:0;padding:6px 2px;margin:10px 0 4px;font-size:12px;color:var(--mut)}
+  .kx-it td{display:block;padding:0;border:0;text-align:left;min-width:0}
+  .kx-it tr td::before{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:3px;font-weight:600}
+  .kx-it tr td:nth-child(2)::before{content:'Actual'}
+  .kx-it tr td:nth-child(3)::before{content:'What-if (type here)'}
+  .kx-it tr td:nth-child(4)::before{content:'Points'}
+  .kx-it tr td:nth-child(5)::before{content:'To improve'}
+  .kx-it tr td:nth-child(1){grid-column:1/-1;grid-row:1}
+  .kx-it tr td:nth-child(2){grid-column:1;grid-row:2}
+  .kx-it tr td:nth-child(3){grid-column:1/-1;grid-row:3}
+  .kx-it tr td:nth-child(4){grid-column:2;grid-row:2;text-align:right}
+  .kx-it tr td:nth-child(5){grid-column:1/-1;grid-row:4;background:rgba(38,194,217,.12);border-radius:10px;padding:8px 10px}
+  .kx-it tr td .kx-nl{font-size:13px}
+  .kx-it tr.kx-sec td{display:block}
+  .kx-it td.num{text-align:left;white-space:normal}
+  .kx-it tr td:nth-child(4).num{text-align:right}
+  .kx-it td input,.kx-it td select{width:100%;height:44px;font-size:16px;text-align:left;box-sizing:border-box}
+  .kx-it td b{font-size:14px}
+  .kx-it tr td:nth-child(4) b{font-size:17px}
+  .kx-it tr td:nth-child(2) b,.kx-it tr td:nth-child(2){font-size:17px;font-weight:700}
+}
+@media(max-width:600px){.kx-t th,.kx-t td{padding:7px 4px}.kx-t th{font-size:10px}.kx-nlc{min-width:0}}
 @media(max-width:600px){.kx-pg th:nth-child(3),.kx-pg td:nth-child(3){display:none}}
 
 /* ===== v18: right-side slide-in menu on phones (3-bar button hides / shows it); PC keeps the bottom bar ===== */
