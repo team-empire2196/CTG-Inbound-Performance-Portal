@@ -1,5 +1,5 @@
 /* voice.js - EMPLOYEE VOICE: feedback / concerns / suggestions (the old Google Form, now a menu).
- * Agents and admins can submit (agents' name + ID are filled in automatically, or they can tick "anonymous").
+ * Agents and admins can submit (agents' name + ID are filled in automatically).
  * Only the ADMIN can read the answers (tab "Responses"). Saved to the Google Sheet tab "employee_voice". */
 (function () {
   'use strict';
@@ -28,13 +28,10 @@
 
   function formHtml() {
     var a = me(), isAg = G.user.role === 'agent';
-    var h = '<div class="card glass ev-intro"><h3>📢 Employee Voice</h3><p>Your voice matters! A better workplace begins with listening to our employees. Share your workplace experience, highlight concerns, give ideas and recommendations, ask for Management support, or submit feedback <b>anonymously</b> if you prefer.</p>' +
-      '<p class="sm mut">All submissions are handled with appropriate confidentiality and reviewed by the concerned team. <b>Together, let’s build a better workplace!</b></p>' +
-      '<a class="btn sm ghost" href="' + esc(formUrl()) + '" target="_blank" rel="noopener">Open the original Google Form ↗</a></div>';
+    var h = '';
     h += F.storeBanner();
     if (done) { done = false; h += '<div class="banner info">✅ Thank you! Your feedback was submitted.</div>'; }
     h += '<form id="evForm" class="card ev-form" novalidate>';
-    h += '<label class="ev-anon"><input type="checkbox" id="evAnon"> <span><b>Submit anonymously</b><br><small>Your Employee ID and name will not be saved.</small></span></label>';
     h += '<div id="evId">' +
       q(1, 'Employee ID', '<input id="evEid" inputmode="numeric" value="' + esc(a.eid) + '"' + (isAg ? ' readonly' : '') + ' placeholder="2030…">', true, 'eid') +
       q(2, 'Full Name', '<input id="evName" value="' + esc(a.name) + '"' + (isAg && a.name ? ' readonly' : '') + ' placeholder="Your full name">', true, 'name') + '</div>';
@@ -62,20 +59,20 @@
 
   function val(name) { var e = document.querySelector('#evForm input[name="' + name + '"]:checked'); return e ? e.value : ''; }
   function collect() {
-    var anon = $('#evAnon').checked, sup = $('#evSup').value === 'Other' ? $('#evSupOther').value.trim() : $('#evSup').value;
+    var sup = $('#evSup').value === 'Other' ? $('#evSupOther').value.trim() : $('#evSup').value;
     return {
-      anonymous: anon ? 'Yes' : 'No', eid: anon ? '' : $('#evEid').value.trim(), name: anon ? '' : $('#evName').value.trim(), supervisor: sup,
+      anonymous: 'No', eid: $('#evEid').value.trim(), name: $('#evName').value.trim(), supervisor: sup,
       tlSat: val('tlSat'), equalOpp: val('equalOpp'), severity: val('severity'), specific: val('specific'), feedback: $('#evFeedback').value.trim(),
       areas: Array.prototype.map.call(document.querySelectorAll('#evAreas input:checked'), function (x) { return x.value; }), areaDetail: $('#evAreaDetail').value.trim(),
       reported: val('reported'), reportedTo: $('#evReportedTo').value.trim(), expected: $('#evExpected').value.trim(), envSat: val('envSat'),
-      recommend: $('#evRecommend').value.trim(), contactMe: anon ? 'No (anonymous)' : val('contactMe'), policies: val('policies'),
+      recommend: $('#evRecommend').value.trim(), contactMe: val('contactMe'), policies: val('policies'),
       demotivates: $('#evDemo').value.trim(), orgRec: val('orgRec'), comments: $('#evComments').value.trim(), declaration: $('#evDecl').checked ? 'Yes' : ''
     };
   }
   function check(d) {
     var miss = [];
     function need(ok, id) { var el = document.querySelector('[data-q="' + id + '"]'); if (el) el.classList.toggle('bad', !ok); if (!ok) miss.push(id); }
-    if (d.anonymous !== 'Yes') { need(!!d.eid, 'eid'); need(!!d.name, 'name'); need(!!d.contactMe, 'contactMe'); }
+    { need(!!d.eid, 'eid'); need(!!d.name, 'name'); need(!!d.contactMe, 'contactMe'); }
     need(!!d.supervisor, 'supervisor'); need(!!d.tlSat, 'tlSat'); need(!!d.equalOpp, 'equalOpp'); need(!!d.severity, 'severity'); need(!!d.specific, 'specific');
     need(!!d.feedback, 'feedback'); need(d.areas.length > 0, 'areas'); need(!!d.reported, 'reported'); need(!!d.expected, 'expected'); need(!!d.envSat, 'envSat');
     need(!!d.policies, 'policies'); need(!!d.orgRec, 'orgRec'); need(!!d.declaration, 'declaration');
@@ -143,7 +140,6 @@
   });
   document.addEventListener('change', function (e) {
     if (e.target.id === 'evSup') { var o = $('#evSupOther'); o.hidden = e.target.value !== 'Other'; if (!o.hidden) o.focus(); }
-    if (e.target.id === 'evAnon') { var a = e.target.checked; $('#evId').hidden = a; $('#evContact').hidden = a; }
   });
   document.addEventListener('submit', function (e) { if (e.target.id === 'evForm') { e.preventDefault(); submit(); } });
 })();
