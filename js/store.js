@@ -9,8 +9,16 @@
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
 
-  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  // localStorage can be full (or blocked); callers show the error - never fail silently
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) {
+      var full = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014);
+      throw new Error(full
+        ? 'This device\'s local storage is full. Old entries on this device can no longer be saved - use a backend link (Setup panel) or clear old site data.'
+        : 'Could not save on this device (' + (e && e.name || 'storage error') + '). Private/incognito mode or blocked storage can cause this - entries will not persist.');
+    }
+  }
 
   function url() { return (lsGet('gx_backend_url', '') || cfg.backendUrl || '').trim(); }
   function connected() { return !!url(); }
@@ -31,6 +39,8 @@
     try {
       res = await fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
     } catch (e) { throw new Error(friendly(e)); }
+    // a proxy or wrong link can answer 401/403/404/500 with HTML - check the status before parsing
+    if (!res.ok) throw new Error('The backend answered HTTP ' + res.status + (res.status === 401 || res.status === 403 ? ' (access denied - the Web app access must be "Anyone")' : res.status === 404 ? ' (link not found - use the /exec link of the current deployment)' : ' (server error - try again or redeploy the script)'));
     var txt = await res.text(), j;
     try { j = JSON.parse(txt); } catch (e) { throw new Error('The backend did not answer with JSON. Is the link the /exec link of a Web app deployment?'); }
     if (!j.ok) throw new Error(friendly(new Error(j.error || 'Unknown error')));
@@ -90,6 +100,7 @@
   async function health() {
     var u = url(); if (!u) throw new Error('No backend link saved yet.');
     var res; try { res = await fetch(u, { method: 'GET', redirect: 'follow' }); } catch (e) { throw new Error(friendly(e)); }
+    if (!res.ok) throw new Error('The backend answered HTTP ' + res.status + ' - use the /exec link of the current deployment.');
     var j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error('The link did not answer with JSON. Use the Web app link that ends with /exec.'); }
     if (!j.ok) throw new Error(j.error || 'Backend error');
     return j;

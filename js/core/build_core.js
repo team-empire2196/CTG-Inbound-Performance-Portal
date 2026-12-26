@@ -768,8 +768,9 @@
       Object.keys(d.processes).forEach(function (pn) { var dl = dropped.filter(function (a) { return a.process === pn; }); var vv = d.processes[pn].verification; if (dl.length && vv) { vv.warnings = (vv.warnings || []).filter(function (w) { return w.indexOf('Ignored raw-only') !== 0; }); vv.warnings.push('Ignored raw-only agent(s) that are normal KPI agents of the other process: ' + dl.map(function (a) { return a.eid + ' ' + a.name; }).join(', ')); } });
     }
     Object.keys(d.processes).forEach(function (pn) {
+      var pm = d.processes[pn].meta || (d.processes[pn].meta = {});
       var ro = d.agents.filter(function (a) { return a.process === pn && a.rw; }).map(function (a) { return { eid: a.eid, name: a.name, tl: a.tl, noDuty: !!a.noDuty, partial: !!a.partial, final: a.final, cat: a.cat, genex: a.genex || '' }; });
-      d.processes[pn].meta.rawOnly = ro; d.processes[pn].meta.agents = d.agents.filter(function (a) { return a.process === pn; }).length;
+      pm.rawOnly = ro; pm.agents = d.agents.filter(function (a) { return a.process === pn; }).length;
       if (d.processes[pn].verification) d.processes[pn].verification.rawOnly = ro;
     });
     d.agents.sort(function (a, b) { return a.process < b.process ? -1 : a.process > b.process ? 1 : a.eid < b.eid ? -1 : 1; });
@@ -794,5 +795,5 @@
     return out.join('\n');
   }
 
-  return { buildProcess: buildProcess, mergeDashboard: mergeDashboard, verificationText: verificationText, fmtHMS: fmtHMS, _t: { norm: norm, maskNum: maskNum, maskText: maskText, stripGps: stripGps } };
+  return { buildProcess: buildProcess, mergeDashboard: mergeDashboard, verificationText: verificationText, fmtHMS: fmtHMS, mkScorer: mkScorer, _t: { norm: norm, maskNum: maskNum, maskText: maskText, stripGps: stripGps, num: num } };
 });

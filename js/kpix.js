@@ -89,6 +89,9 @@
   }
 
   /* ---------- Agent model (the KPI sheet's own rules, exported by the build) ---------- */
+  /* The slab interpretation (cell/ladder/pts) comes from js/core/build_core.js mkScorer (loaded before
+   * this file) so the what-if model can never drift from the sheet rules; the local copy below is only
+   * a fallback. kpix keeps its own calc() on top of those pts (bonus %, final, category). */
   function mkScorer(sc) {
     var S1 = sc.slab, SP = sc.spec;
     function cell(i, c) { var v = (S1[i] || [])[c]; return typeof v === 'number' ? v : null; }
@@ -97,7 +100,7 @@
       if (typeof v === 'number') for (var i = 0; i < 4; i++) { var t = cell(i, kc - thrOff); if (t != null && (le ? v <= t : v >= t)) return cell(i, kc - ptsOff); }
       return elseRow < 0 ? 0 : cell(elseRow, kc - ptsOff);
     }
-    var pts = {
+    var pts = (window.GxBuild && window.GxBuild.mkScorer) ? window.GxBuild.mkScorer(sc).pts : {
       ce: function (v) { return typeof v === 'number' && v < 0.01 ? 0.8 : cell(4, SP.ce.kpi); },
       emp: function (v) { return ladder('emp', v, 1, 0, false, 4); },
       fcr: function (v) { return typeof v === 'number' ? ladder('fcr', v, 1, 0, false, -1) : cell(4, SP.fcr.kpi); },
