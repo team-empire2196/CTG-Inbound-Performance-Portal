@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice' };
+  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice', tk: 'tl_kpi_manual' };
   var me = { sup: '', key: '' }; // the logged-in supervisor (set by boot.js): name + the SUPERVISOR_KEY typed at login
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
@@ -43,6 +43,7 @@
   function upsertKey(kind, d) {
     if (kind === 'ob') return [d.eid, d.option, d.itemKey, d.month].join('|');
     if (kind === 'ro') return [d.eid, d.forDate].join('|');
+    if (kind === 'tk') return [norm(d.tl), d.month].join('|');
     return null;
   }
 
@@ -50,7 +51,7 @@
   function who(body) { if (me.sup) { body.supKey = me.key; body.sup = me.sup; } return body; }
 
   async function add(kind, data) {
-    if (connected()) return call(who({ action: 'add', kind: kind, data: data }));
+    if (connected()) { var ab = who({ action: 'add', kind: kind, data: data }); if (kind === 'tk' && !me.sup) ab.adminKey = adminKey(); return call(ab); }
     var rows = localAll(kind), now = new Date().toISOString(), uk = upsertKey(kind, data);
     if (uk) {
       var ex = rows.filter(function (r) { return upsertKey(kind, r) === uk; })[0];
@@ -73,7 +74,7 @@
     var f = opts.filters || {};
     return localAll(kind).filter(function (r) {
       if (opts.sup) {
-        if (kind === 'cb' || kind === 'ob') { if (norm(r.tl) !== norm(me.sup)) return false; }
+        if (kind === 'cb' || kind === 'ob' || kind === 'tk') { if (norm(r.tl) !== norm(me.sup)) return false; }
         else if (kind === 'adj') { if (norm(r.supervisor) !== norm(me.sup) && norm(r.tl) !== norm(me.sup)) return false; }
       } else if (!opts.admin && String(r.eid) !== String(opts.eid)) return false;
       return Object.keys(f).every(function (k) { return f[k] == null || f[k] === '' || String(r[k]) === String(f[k]); });

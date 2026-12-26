@@ -55,6 +55,9 @@
       html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(user.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
         '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">Supervisor · CTG Operations</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
         '<div class="w-stats">' + stat('Team members', team.length) + stat('Team avg final', G.n2(tavg)) + stat('Month', mon) + '</div>';
+    } else if (kind === 'exec' && user.photo) {
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="wp-stage"><i class="wp-halo"></i><i class="wp-ring"></i><div class="wp-fig"><img src="' + esc(user.photo) + '" alt="' + esc(user.name) + '"><i class="wp-shine"></i></div></div>' +
+        '<div class="w-eyebrow">Welcome</div><h2 class="w-name">' + letters(user.name, .9) + '</h2><div class="w-role">' + esc(user.title) + '</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + ' — Genex PLC · CTG Operations</p>';
     } else if (kind === 'exec') {
       html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-line"></div><div class="w-eyebrow">Welcome</div>' +
         '<h2 class="w-name">' + letters(user.name, .55) + '</h2><div class="w-role">' + esc(user.title) + '</div><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + ' — Genex PLC · CTG Operations</p>' +
@@ -65,9 +68,9 @@
         '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
     }
     // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
-    var secs = kind === 'agent' || kind === 'sup' ? 5 : 3;
+    var secs = kind === 'agent' || kind === 'sup' ? 5 : (user.photo ? 4 : 3);
     html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
-    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind); el.innerHTML = html; show('welcome');
+    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind) + (kind === 'exec' && user.photo ? ' w-photo' : ''); el.innerHTML = html; show('welcome');
     var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
     var stop = kind === 'creator' && !reduce ? sparks($('canvas:not(.fx-cv)', el)) : null, finished = false, timer;
     function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }

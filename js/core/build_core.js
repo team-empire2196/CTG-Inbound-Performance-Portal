@@ -379,12 +379,12 @@
     /* ORT Raw (per agent lag / break summary) */
     if (ortName) {
       if (oh >= 0) {
-        var oc = cols(or[oh], { id: ['ID'], tr: ['Target Ready'], rt: ['Ready Time'], lag: ['Lag Time'], lc: ['Login Compliance%', 'Login Compliance'], tb: ['Target Break'], bt: ['Break Time'], eb: ['Extra Break'], ba: ['Break Achievement%', 'Break Achievement'], adh: ['Adherence%', 'Adherence'], aht: ['AHT'] }, ['tr', 'rt', 'lag', 'lc', 'tb', 'bt', 'eb', 'ba', 'adh', 'aht'], ortName);
+        var oc = cols(or[oh], { id: ['ID'], tr: ['Target Ready'], rt: ['Ready Time'], lag: ['Lag Time'], lc: ['Login Compliance%', 'Login Compliance'], tb: ['Target Break'], bt: ['Break Time'], eb: ['Extra Break'], ba: ['Break Achievement%', 'Break Achievement'], adh: ['Adherence%', 'Adherence'], aht: ['AHT'], pl: ['Planned Shrinkage%', 'Planned Shrinkage'], un: ['Unplanned Shrinkage%', 'Unplanned Shrinkage'] }, ['tr', 'rt', 'lag', 'lc', 'tb', 'bt', 'eb', 'ba', 'adh', 'aht', 'pl', 'un'], ortName);
         for (r = oh + 1; r < or.length; r++) {
           row = or[r] || []; var oid = eidOf(row[oc.id]); if (!oid || !byEid[oid]) continue;
           var ort = {};
           ['tr', 'rt', 'lag', 'tb', 'bt', 'eb'].forEach(function (k) { if (oc[k] >= 0 && str(row[oc[k]]) !== '') ort[k] = str(row[oc[k]]); });
-          ['lc', 'ba', 'adh', 'aht'].forEach(function (k) { if (oc[k] >= 0 && num(row[oc[k]]) != null) ort[k] = round(num(row[oc[k]])); });
+          ['lc', 'ba', 'adh', 'aht', 'pl', 'un'].forEach(function (k) { if (oc[k] >= 0 && num(row[oc[k]]) != null) ort[k] = round(num(row[oc[k]])); });
           byEid[oid].ort = ort;
         }
       }
@@ -533,6 +533,7 @@
     }
 
     /* Service delivery raw */
+    var supSd = [];
     var sdName = findSheet(wb, ['Service Delivery Raw', 'Service Delivery'], false);
     allAg.forEach(function (a) { a.sd = []; });
     if (sdName) {
@@ -546,6 +547,15 @@
           row = sr2[r] || []; var ids = str(row[sc.id]).split(/[,;\/\s]+/).filter(Boolean); if (!ids.length) continue;
           var rec2 = { t: sc.sts >= 0 ? str(row[sc.sts]) : '', no: sc.cust >= 0 ? maskNum(row[sc.cust]) : '', d: sc.rec >= 0 ? str(row[sc.rec]).slice(0, 16) : '', fl: sc.fl >= 0 ? cleanText(row[sc.fl], 900) : '', mg: sc.mg >= 0 ? cleanText(row[sc.mg], 900) : '', tl: sc.tl >= 0 ? str(row[sc.tl]) : '', ten: sc.ten >= 0 ? str(row[sc.ten]) : '', fi: sc.find >= 0 ? cleanText(row[sc.find], 900) : '', v: str(row[sc.val]), tp: sc.topic >= 0 ? str(row[sc.topic]) : '', eb: sc.by >= 0 ? str(row[sc.by]) : '' };
           ids.forEach(function (x) { if (byEid[x]) byEid[x].sd.push(rec2); });
+        }
+        // complaints raised against a SUPERVISOR (Team Leader) by name - not against his agents
+        var cc = cols(sr2[sh], { against: ['Complaint against (Agent ID/Name)', 'Complaint against'], supf: ['Complaint Against Supervisor'] }, ['against', 'supf'], sdName);
+        var tlNames = {}; allAg.forEach(function (a) { if (a.tl) tlNames[nameKey(a.tl)] = a.tl; });
+        for (r = sh + 1; r < sr2.length; r++) {
+          row = sr2[r] || []; var ag2 = cc.against >= 0 ? str(row[cc.against]) : '', flag = cc.supf >= 0 && num(row[cc.supf]) === 1;
+          if (!ag2 || !(flag || /^\s*(supervisor|team leader|tl)\b/i.test(ag2))) continue;
+          var an = nameKey(ag2.replace(/^\s*(supervisor|team leader|tl)\b[\s:.-]*/i, ''));
+          Object.keys(tlNames).forEach(function (k2) { if (an === k2 || an.indexOf(k2) >= 0) supSd.push({ tl: tlNames[k2], t: sc.sts >= 0 ? str(row[sc.sts]) : '', d: sc.rec >= 0 ? str(row[sc.rec]).slice(0, 10) : '', v: sc.val >= 0 ? str(row[sc.val]) : '' }); });
         }
       }
     }
@@ -737,7 +747,7 @@
     return {
       process: processName,
       month: month,
-      meta: { file: opt.fileName || '', kpiSheet: kpiName, agents: agents.length + rwAgents.length, kpiAgents: agents.length, asOf: asOf, params: PARAMS.map(function (p) { return { k: p.k, label: p.label, unit: p.unit, better: p.better, bonus: !!p.bonus, max: kpi.params.slab[p.k] ? kpi.params.slab[p.k].max : null }; }), builtAt: opt.now || new Date().toISOString() },
+      meta: { file: opt.fileName || '', kpiSheet: kpiName, agents: agents.length + rwAgents.length, kpiAgents: agents.length, asOf: asOf, params: PARAMS.map(function (p) { return { k: p.k, label: p.label, unit: p.unit, better: p.better, bonus: !!p.bonus, max: kpi.params.slab[p.k] ? kpi.params.slab[p.k].max : null }; }), supSd: supSd, scorer: secReg ? { slab: secReg.slab.map(function (r) { var o = []; for (var i = 0; i < r.length; i++) o.push(num(r[i])); return o; }), spec: PARAMS.reduce(function (m, p) { if (secReg.spec[p.k]) m[p.k] = { kpi: secReg.spec[p.k].kpi }; return m; }, {}), cats: secReg.cats } : null, builtAt: opt.now || new Date().toISOString() },
       agents: allAg,
       rawOnly: rwReport,
       verification: { checks: checks, warnings: warnings, qualityRowsJoined: qSeen, rawOnly: rwReport, rawFixed: rawFixed }

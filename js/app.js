@@ -44,11 +44,14 @@
   async function loadMonth(key) { useDb(await fetchJson('data/' + (key ? key + '.json' : 'dashboard.json'))); }
   // a supervisor only ever sees his/her own team (screen scoping; the data files themselves are the same for everyone)
   function isSup() { return G.user && G.user.role === 'supervisor'; }
-  function mine(a) { return !isSup() || norm(a.tl) === norm(G.user.name); }
-  function myTl() { var a = G.db.agents.filter(mine)[0]; return a ? a.tl : G.user.name; }
+  function scoped() { return G.user && G.user.role !== 'admin'; }
+  // supervisor: own team (own name); agent: the team of his/her own Team Leader; admin: everything
+  function scopeTl() { if (!G.user || G.user.role === 'admin') return null; if (G.user.role === 'supervisor') return G.user.name; var me = G.byEid[G.user.eid]; return me ? me.tl : '__none__'; }
+  function mine(a) { var t = scopeTl(); return !t || norm(a.tl) === norm(t); }
+  function myTl() { var a = G.db.agents.filter(mine)[0]; return a ? a.tl : (G.user.role === 'supervisor' ? G.user.name : ''); }
   function agentsFor(proc) { return G.db.agents.filter(function (a) { return mine(a) && (!proc || proc === 'All' || a.process === proc); }); }
   function monthLabel(k) { var m = G.months.filter(function (x) { return x.key === k; })[0]; return m ? m.label : k; }
-  function cur() { if (G.user.role === 'agent') return G.byEid[G.user.eid]; var a = G.sel ? G.byEid[G.sel] : null; return a && mine(a) ? a : null; }
+  function cur() { var a = G.sel ? G.byEid[G.sel] : null; if (G.user.role === 'agent') return a && mine(a) ? a : G.byEid[G.user.eid]; return a && mine(a) ? a : null; }
   function isOjt(a) { return /ojt/i.test(a.section || ''); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   // the floor supervisors (= team leaders) of this site; the portal also adds every TL found in the data
@@ -107,9 +110,9 @@
 
   /* ---------- router ---------- */
   var NAV = {
-    admin: [['overview', 'Overview', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Requests', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['audit', 'Audit Data', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']],
-    supervisor: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['overview', 'Dashboard', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Request', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']],
-    agent: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['require', 'Requirement', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5']]
+    admin: [['overview', 'Overview', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Requests', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['audit', 'Audit Data', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['tlkpi','Supervisor KPI','M4 19V9m6 10V5m6 14v-7m5 7H3'], ['agkpi','Agent KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3']],
+    supervisor: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['overview', 'Dashboard', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Request', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['tlkpi','Supervisor KPI','M4 19V9m6 10V5m6 14v-7m5 7H3'], ['agkpi','Agent KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3']],
+    agent: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['require', 'Requirement', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['agkpi','My KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3']]
   };
   function route() {
     var h = (location.hash || '').replace(/^#\/?/, ''), p = h.split('/');
@@ -118,7 +121,7 @@
   function go(h) { if (location.hash === h) renderView(); else location.hash = h; }
   function homeId() { return G.user.role === 'admin' ? 'overview' : 'perf'; }
   function allowed(id) {
-    if (id === 'd') return true; if (id === 't' || id === 'tl') return G.user.role !== 'agent';
+    if (id === 'd') return true; if (id === 't') return true; if (id === 'tl') return G.user.role !== 'agent';
     return NAV[G.user.role].some(function (n) { return n[0] === id; });
   }
   var progTimer;
@@ -130,8 +133,8 @@
   /* ---------- shell ---------- */
   function buildShell() {
     var admin = G.user.role === 'admin', app = $('#app');
-    var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Dashboard': 'Dashboard', 'Requirement': 'Roster', 'Audit Data': 'Audit' };
-    var navHtml = NAV[G.user.role].map(function (n) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span>' + (SHORT[n[1]] || n[1]) + '</span></a>'; }).join('');
+    var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Dashboard': 'Dashboard', 'Requirement': 'Roster', 'Audit Data': 'Audit', 'Supervisor KPI': 'TL KPI', 'Agent KPI': 'Ag KPI' };
+    var navHtml = NAV[G.user.role].map(function (n, i) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '" style="--i:' + i + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span class="sh">' + (SHORT[n[1]] || n[1]) + '</span><span class="fl">' + n[1] + '</span></a>'; }).join('') + '<div class="nav-ver">Genex CTG &middot; ' + (G.VERSION || '') + '</div>';
     app.innerHTML =
       '<div class="topbar"></div><header class="hd"><div class="hd-r1">' +
       '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span></button>' +
@@ -144,7 +147,17 @@
       '</div><div class="hd-r2"><select id="selMonth" aria-label="Month"></select>' +
       (admin ? '<div class="seg" id="segProc"><button data-p="All">All</button><button data-p="Premium">Premium</button><button data-p="Mass">Mass</button></div>' +
         '' : '<span class="chip" style="background:rgba(255,255,255,.18);color:#fff" id="chipProc"></span>') +
-      '</div>' + (admin ? '<div class="hd-r2 hd-r3"><select id="selTL" aria-label="Team Leader"></select><select id="selAgent" aria-label="Agent"></select></div>' : '') + '</header><main class="view" id="view"></main><nav class="nav" id="nav">' + navHtml + '</nav>';
+      '</div>' + (admin ? '<div class="hd-r2 hd-r3"><select id="selTL" aria-label="Team Leader"></select><select id="selAgent" aria-label="Agent"></select></div>' : '') + '</header><main class="view" id="view"></main><nav class="nav" id="nav">' + navHtml + '</nav><button class="nav-tg" id="navTg" aria-label="Menu" aria-expanded="false" title="Show / hide menu"><i></i><i></i><i></i></button>';
+    (function () {
+      var NS = 'gx_nav_open', tg = $('#navTg'), mq = window.matchMedia ? window.matchMedia('(max-width:899px)') : { matches: false };
+      function setNav(o, save) { document.body.classList.toggle('nav-open', !!o); tg.setAttribute('aria-expanded', o ? 'true' : 'false'); if (save) { try { localStorage.setItem(NS, o ? '1' : '0'); } catch (e) {} } }
+      var st = null; try { st = localStorage.getItem(NS); } catch (e) {}
+      setNav(st === '1', false);
+      tg.onclick = function () { setNav(!document.body.classList.contains('nav-open'), true); };
+      $('#nav').addEventListener('click', function (e) { if (e.target.closest('a') && mq.matches) setNav(false, true); });
+      document.addEventListener('click', function (e) { if (mq.matches && document.body.classList.contains('nav-open') && !e.target.closest('#nav') && !e.target.closest('#navTg')) setNav(false, true); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setNav(false, true); });
+    })();
     $('#btnLogout').onclick = function () { GxAuth.clear(); location.hash = ''; location.reload(); };
     var home = NAV[G.user.role][0][0];
     $('#btnHome').onclick = function () { if (location.hash === '#/' + home) { window.scrollTo({ top: 0, behavior: 'smooth' }); G.renderView(); } else location.hash = '#/' + home; };
@@ -191,7 +204,7 @@
     var html;
     try {
       if (r.id === 'overview') html = isSup() ? pageTL('') : pageOverview();
-      else if (r.id === 'perf') html = isSup() ? (cur() ? '<button class="back" data-teamlist="1">← My team</button>' + pagePerf() : teamKpi()) : pagePerf();
+      else if (r.id === 'perf') html = perfPage();
       else if (r.id === 'd') html = pageDetail(r.arg);
       else if (r.id === 't') html = pageTeam(r.arg);
       else if (r.id === 'tl') html = pageTL(r.arg);
@@ -205,15 +218,17 @@
     $$('[data-count]', v).forEach(function (el) { countUp(el, parseFloat(el.dataset.count), parseInt(el.dataset.dec || '0', 10), el.dataset.suf || ''); });
     if (GX.after) GX.after(v);
   }
-  document.addEventListener('change', function (e) { if (e.target.id === 'radTL' && window.__gxRad) { var b = document.getElementById('radBox'); if (b) b.innerHTML = window.__gxRad(e.target.value); } });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'perfSel') { var v = e.target.value; if (v === '*') { G.sel = null; G.teamAll = true; } else { G.teamAll = false; G.sel = v === (G.user.eid || '#') ? null : v; } renderView(); return; }
+    if (e.target.id === 'radTL' && window.__gxRad) { var b = document.getElementById('radBox'); if (b) b.innerHTML = window.__gxRad(e.target.value); } });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
     var t = e.target.closest('[data-toggle]'); if (t) { var x = document.getElementById(t.dataset.toggle); if (x) x.hidden = !x.hidden; return; }
-    var tb = e.target.closest('[data-teamlist]'); if (tb) { G.sel = null; renderView(); return; }
+    var tb = e.target.closest('[data-teamlist]'); if (tb) { G.sel = null; G.teamAll = false; renderView(); return; }
     var od = e.target.closest('[data-open-detail]');
-    if (od && !(isSup() && !(G.byEid[od.dataset.eid] && mine(G.byEid[od.dataset.eid])))) { G.sel = od.dataset.eid; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/d/' + od.dataset.openDetail); return; }
-    var pk = e.target.closest('[data-open-agent]'); if (pk && isSup() && !(G.byEid[pk.dataset.openAgent] && mine(G.byEid[pk.dataset.openAgent]))) return;
-    if (pk) { G.sel = pk.dataset.openAgent; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/perf'); }
+    if (od && !(scoped() && !(G.byEid[od.dataset.eid] && mine(G.byEid[od.dataset.eid])))) { G.sel = od.dataset.eid; G.teamAll = false; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/d/' + od.dataset.openDetail); return; }
+    var pk = e.target.closest('[data-open-agent]'); if (pk && scoped() && !(G.byEid[pk.dataset.openAgent] && mine(G.byEid[pk.dataset.openAgent]))) return;
+    if (pk) { G.sel = pk.dataset.openAgent; G.teamAll = false; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/perf'); }
   });
 
   /* ---------- OVERVIEW (admin) ---------- */
@@ -395,10 +410,21 @@
     }).join('') + '</div></div>';
     return h;
   }
+  // Team Leader and Agent: a drop-down with every member of the team + "All agents"; pick a name to open that member's whole performance
+  function perfPage() {
+    var role = G.user.role; if (role === 'admin') return pagePerf();
+    var team = G.db.agents.filter(mine).sort(function (a, b) { return a.name.localeCompare(b.name); }), meEid = role === 'agent' ? G.user.eid : '', c = cur();
+    var val = role === 'agent' ? (G.teamAll ? '*' : (G.sel && G.sel !== meEid && c && c.eid === G.sel ? G.sel : meEid)) : (c ? c.eid : '*');
+    var opts = (role === 'agent' ? '<option value="' + meEid + '">Me · ' + esc((G.byEid[meEid] || {}).name || '') + '</option>' : '') + '<option value="*">All agents (' + team.length + ')</option>' +
+      team.filter(function (a) { return a.eid !== meEid; }).map(function (a) { return '<option value="' + a.eid + '">' + esc(a.name) + ' · ' + a.eid + (isOjt(a) ? ' · OJT' : '') + '</option>'; }).join('');
+    var bar = '<div class="perfbar"><span class="sm mut">' + (role === 'agent' ? 'My team · ' + esc(myTl()) : 'My team') + '</span><select id="perfSel" aria-label="Team member">' + opts.replace('value="' + val + '"', 'value="' + val + '" selected') + '</select></div>';
+    if (role === 'supervisor') return bar + (c ? '<button class="back" data-teamlist="1">← My team</button>' + pagePerf() : teamKpi());
+    return bar + (G.teamAll ? teamKpi() : pagePerf());
+  }
   function pagePerf() {
     var a = cur(); if (!a) return needAgent();
     var h = '';
-    if (G.user.role === 'agent' && GX.rosterReminder) h += GX.rosterReminder(a);
+    if (G.user.role === 'agent' && a.eid === G.user.eid && GX.rosterReminder) h += GX.rosterReminder(a);
     h += '<div class="hero">' + av(a, 'lg') + '<div class="who"><h2>' + esc(a.name) + '</h2><div class="meta">EID ' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + (isOjt(a) ? ' · OJT' : '') + '<br>' + esc(monthLabel(G.month)) + '</div></div><div class="score">' + (a.final == null ? '<b>–</b>' : '<b data-count="' + a.final + '" data-dec="2">0</b>') + '<span>Final · ' + esc(a.cat || '–') + '</span></div></div>';
     if (a.rawFix && a.rawFix.length) h += '<div class="banner info sm">🧮 <b>Calculated from the raw sheets:</b> ' + a.rawFix.map(function (f) { return ({ sd: 'Service delivery', fcr: 'FCR', dkb: 'DKB', ce: 'Critical Error', emp: 'Empathy', esc: 'Escalation accuracy' })[f.k]; }).join(', ') + ' (the KPI sheet had no data or a different value). Score, total, final and category were re-calculated with the KPI sheet rules.</div>';
     if (a.rw) h += '<div class="banner ' + (a.noDuty ? '' : 'info') + ' sm"><div>' + (a.noDuty ? '🛌 <b>No roster duty</b> in the data period (Dayoff / Withdraw / NTR only), so no score is calculated.<br>' : (a.partial ? '⚠️ <b>Partial score</b> — some items had no data.<br>' : '')) + 'This person is <b>not in the KPI sheet</b>; every number comes from the raw sheets, scored with the same formulas as the KPI sheet.' + ((a.rwNote || []).length > 1 ? '<ul class="rwn">' + (a.rwNote || []).slice(1).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div></div>';
@@ -549,7 +575,7 @@
   }
   function pageTeam(arg) {
     var p = String(arg || '').split('/'), k = p[0], tl = p[1] ? decodeURIComponent(p[1]) : '', all = agentsFor(G.proc);
-    if (isSup()) tl = myTl();
+    if (scoped()) tl = myTl();
     if (tl) return pageTeamAgents(k, all.filter(function (a) { return a.tl === tl; }), tl);
     var by = {}; all.forEach(function (a) { (by[a.tl] = by[a.tl] || []).push(a); });
     var rows = Object.keys(by).map(function (t) { var r = tlMetric(k, by[t]); r.tl = t; r.n = by[t].length; r.proc = by[t][0].process; return r; }).sort(function (x, y) { return y.rank - x.rank; });
@@ -560,7 +586,7 @@
       }));
   }
   function pageTeamAgents(k, L, tl) {
-    var m = G.pmeta[k], h = '<div class="page-title">' + back(isSup() ? '#/overview' : '#/t/' + k) + '<h2>' + esc(metricTitle(k)) + ' · ' + esc(tl) + '</h2><span class="chip p">' + L.length + ' agents</span></div>';
+    var m = G.pmeta[k], h = '<div class="page-title">' + back(isSup() ? '#/overview' : scoped() ? '#/perf' : '#/t/' + k) + '<h2>' + esc(metricTitle(k)) + ' · ' + esc(tl) + '</h2><span class="chip p">' + L.length + ' agents</span></div>';
     if (k === 'final') {
       var cols = G.params.filter(function (p) { return L.some(function (a) { return a.p[p.k]; }); });
       var rows = L.slice().sort(function (a, b) { return (b.final == null ? -9 : b.final) - (a.final == null ? -9 : a.final); }).map(function (a, i) {
@@ -610,7 +636,8 @@
   }
 
   /* ---------- exports for other files ---------- */
-  Object.assign(G, { $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
+  G.VERSION = 'v20';
+  Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
 })();
