@@ -1,6 +1,7 @@
 {
   "updatedAt": "2026-12-26",
   "items": [
+    { "id": "new-service-modality", "title": "New Service Modality (SM-01, SM-02, SM-03, SM-08, Voice Call Overcharging, My GP, Call Forwarding, Call Waiting, Entertainment Platform)", "kind": "file", "src": "videos/new-service-modality.mp4", "date": "2026-12-26" },
     { "id": "gp-mcentrex", "title": "GP M-Centrex Service Modality", "kind": "file", "src": "videos/gp-mcentrex.mp4", "date": "2026-12-26" },
     { "id": "gp-roaming", "title": "GP Roaming Full Modality", "kind": "file", "src": "videos/gp-roaming.mp4", "date": "2026-12-26" },
     { "id": "gp-volte", "title": "GP VoLTE Full Modality", "kind": "file", "src": "videos/gp-volte.mp4", "date": "2026-12-26" },
