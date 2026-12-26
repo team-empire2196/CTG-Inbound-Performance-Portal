@@ -123,8 +123,9 @@
   function monthLabel(k) { var m = G.months.filter(function (x) { return x.key === k; })[0]; return m ? m.label : k; }
   function cur() {
     if (!G.user) return null;
+    // agents are always limited to their OWN data - G.sel cannot make them see anyone else
+    if (G.user.role === 'agent') return G.byEid[G.user.eid] || null;
     var a = G.sel ? G.byEid[G.sel] : null;
-    if (G.user.role === 'agent') return a && mine(a) ? a : G.byEid[G.user.eid];
     return a && mine(a) ? a : null;
   }
   function isOjt(a) { return /ojt/i.test(a.section || ''); }
@@ -198,8 +199,16 @@
   function roleOf() { return (G.user && G.user.role && NAV[G.user.role]) ? G.user.role : 'agent'; }
   function homeId() { return roleOf() === 'admin' ? 'overview' : 'perf'; }
   function allowed(id) {
-    if (id === 'd') return true; if (id === 't') return true; if (id === 'tl') return roleOf() !== 'agent';
+    // team-wide pages ('t' = metric per team, 'tl' = one team) are for supervisor/admin only - agents must
+    // never see other agents' names or numbers, not even through a hand-typed URL
+    if (id === 'd') return true; if (id === 't') return roleOf() !== 'agent'; if (id === 'tl') return roleOf() !== 'agent';
     return NAV[roleOf()].some(function (n) { return n[0] === id; });
+  }
+  // may the current user open this agent's full performance? (agents: only themselves)
+  function canOpen(eid) {
+    if (!G.user) return false;
+    if (G.user.role === 'agent') return String(eid) === String(G.user.eid);
+    var a = G.byEid[eid]; return !!(a && mine(a));
   }
   var progTimer;
   function progress() {
@@ -273,6 +282,14 @@
   }
   function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('gx_theme', t); } catch (e) {} var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#1a1222' : '#68267D'; }
   function setActiveNav(id) { $$('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.nav === id || (id === 'd' && a.dataset.nav === 'perf') || ((id === 't' || id === 'tl') && a.dataset.nav === 'overview')); }); }
+  // "Data updated up to <date>" — the last date of the data file, shown at the top of every page
+  function updatedNote() {
+    var iso = G.db && G.db.updatedAt, d = iso ? new Date(iso) : null;
+    var txt = d && !isNaN(d)
+      ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })
+      : esc(String(iso || ''));
+    return '<p class="sm mut" style="margin:0 0 10px">📅 Data updated up to <b>' + txt + '</b> · ' + esc(monthLabel(G.month)) + '</p>';
+  }
   function renderView() {
     var r = route();
     if (!allowed(r.id)) { location.replace('#/' + homeId()); return; }
@@ -288,8 +305,8 @@
       else if (GX.pages[r.id]) html = GX.pages[r.id](r.arg);
       else html = '<div class="empty">Page not found</div>';
     } catch (e) { console.error(e); html = '<div class="banner bad">Something went wrong while drawing this page: ' + esc(e.message) + '</div>'; }
-    if (html && typeof html.then === 'function') { v.innerHTML = '<div class="empty">Loading…</div>'; html.then(function (h2) { if (route().id === r.id) { v.innerHTML = '<div class="view-in">' + h2 + '</div>'; afterRender(v); } }).catch(function (e) { v.innerHTML = '<div class="banner bad">' + esc(e.message) + '</div>'; }); return; }
-    v.innerHTML = '<div class="view-in">' + html + '</div>'; afterRender(v);
+    if (html && typeof html.then === 'function') { v.innerHTML = '<div class="empty">Loading…</div>'; html.then(function (h2) { if (route().id === r.id) { v.innerHTML = '<div class="view-in">' + updatedNote() + h2 + '</div>'; afterRender(v); } }).catch(function (e) { v.innerHTML = '<div class="banner bad">' + esc(e.message) + '</div>'; }); return; }
+    v.innerHTML = '<div class="view-in">' + updatedNote() + html + '</div>'; afterRender(v);
   }
   function afterRender(v) {
     $$('[data-count]', v).forEach(function (el) { countUp(el, parseFloat(el.dataset.count), parseInt(el.dataset.dec || '0', 10), el.dataset.suf || ''); });
@@ -303,8 +320,8 @@
     var t = e.target.closest('[data-toggle]'); if (t) { var x = document.getElementById(t.dataset.toggle); if (x) x.hidden = !x.hidden; return; }
     var tb = e.target.closest('[data-teamlist]'); if (tb) { G.sel = null; G.teamAll = false; renderView(); return; }
     var od = e.target.closest('[data-open-detail]');
-    if (od && !(scoped() && !(G.byEid[od.dataset.eid] && mine(G.byEid[od.dataset.eid])))) { G.sel = od.dataset.eid; G.teamAll = false; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/d/' + od.dataset.openDetail); return; }
-    var pk = e.target.closest('[data-open-agent]'); if (pk && scoped() && !(G.byEid[pk.dataset.openAgent] && mine(G.byEid[pk.dataset.openAgent]))) return;
+    if (od && canOpen(od.dataset.eid)) { G.sel = od.dataset.eid; G.teamAll = false; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/d/' + od.dataset.openDetail); return; }
+    var pk = e.target.closest('[data-open-agent]'); if (pk && !canOpen(pk.dataset.openAgent)) return;
     if (pk) { G.sel = pk.dataset.openAgent; G.teamAll = false; if (G.user.role === 'admin' && G.byEid[G.sel]) G.tlSel = G.byEid[G.sel].tl; syncHeader(); go('#/perf'); }
   });
 
@@ -487,16 +504,22 @@
     }).join('') + '</div></div>';
     return h;
   }
-  // Team Leader and Agent: a drop-down with every member of the team + "All agents"; pick a name to open that member's whole performance
+  // Team Leader: a drop-down with every member of the team + "All agents"; pick a name to open that member's whole performance.
+  // Agent: no list at all - agents can only ever see their own performance.
   function perfPage() {
     var role = G.user.role; if (role === 'admin') return pagePerf();
-    var team = G.db.agents.filter(mine).sort(function (a, b) { return a.name.localeCompare(b.name); }), meEid = role === 'agent' ? G.user.eid : '', c = cur();
-    var val = role === 'agent' ? (G.teamAll ? '*' : (G.sel && G.sel !== meEid && c && c.eid === G.sel ? G.sel : meEid)) : (c ? c.eid : '*');
-    var opts = (role === 'agent' ? '<option value="' + meEid + '">Me · ' + esc((G.byEid[meEid] || {}).name || '') + '</option>' : '') + '<option value="*">All agents (' + team.length + ')</option>' +
-      team.filter(function (a) { return a.eid !== meEid; }).map(function (a) { return '<option value="' + a.eid + '">' + esc(a.name) + ' · ' + a.eid + (isOjt(a) ? ' · OJT' : '') + '</option>'; }).join('');
-    var bar = '<div class="perfbar"><span class="sm mut">' + (role === 'agent' ? 'My team · ' + esc(myTl()) : 'My team') + '</span><select id="perfSel" aria-label="Team member">' + opts.replace('value="' + val + '"', 'value="' + val + '" selected') + '</select></div>';
-    if (role === 'supervisor') return bar + (c ? '<button class="back" data-teamlist="1">← My team</button>' + pagePerf() : teamKpi());
-    return bar + (G.teamAll ? teamKpi() : pagePerf());
+    if (role === 'agent') {
+      var meA = G.byEid[G.user.eid] || { eid: G.user.eid, name: '' };
+      var myBar = '<div class="perfbar"><span class="sm mut">My performance · ' + esc(monthLabel(G.month)) + '</span><select id="perfSel" aria-label="Team member"><option value="' + esc(G.user.eid) + '" selected>Me · ' + esc(meA.name || '') + '</option></select></div>';
+      G.teamAll = false; G.sel = null;
+      return myBar + pagePerf();
+    }
+    var team = G.db.agents.filter(mine).sort(function (a, b) { return a.name.localeCompare(b.name); }), meEid = '', c = cur();
+    var val = c ? c.eid : '*';
+    var opts = '<option value="*">All agents (' + team.length + ')</option>' +
+      team.map(function (a) { return '<option value="' + a.eid + '">' + esc(a.name) + ' · ' + a.eid + (isOjt(a) ? ' · OJT' : '') + '</option>'; }).join('');
+    var bar = '<div class="perfbar"><span class="sm mut">My team</span><select id="perfSel" aria-label="Team member">' + opts.replace('value="' + val + '"', 'value="' + val + '" selected') + '</select></div>';
+    return bar + (c ? '<button class="back" data-teamlist="1">← My team</button>' + pagePerf() : teamKpi());
   }
   function pagePerf() {
     var a = cur(); if (!a) return needAgent();
@@ -530,7 +553,10 @@
   function pageDetail(k) {
     var a = cur(); if (!a) return needAgent();
     var T = { ce: 'Critical & Non-Critical Errors', emp: 'Empathy', rtc: 'RTC accuracy', adh: 'Schedule adherence', dkb: 'DKB attendance', lag: 'Login hour compliance & Lag', brk: 'Break & overbreak', csat: 'CSAT / CFS', aht: 'AHT', fcr: 'First Call Resolution', esc: 'Escalation accuracy', sd: 'Service delivery complaints', quiz: 'Quiz score', kpi: 'KPI breakdown' };
-    var h = '<div class="page-title">' + back() + '<h2>' + esc(T[k] || k) + '</h2><span class="chip p">' + esc(a.name) + '</span></div>', p = a.p;
+    // supervisor/admin: jump from one agent's metric to the same metric for ALL agents of the team
+    var teamMap = { kpi: 'final', lhc: 'lag', brk: 'brk' }, tk = teamMap[k] || k;
+    var allBtn = G.user.role !== 'agent' ? '<a class="btn sm" style="white-space:nowrap" href="#/t/' + enc(tk) + '">👥 All agents</a>' : '';
+    var h = '<div class="page-title">' + back() + '<h2>' + esc(T[k] || k) + '</h2><span class="chip p">' + esc(a.name) + '</span>' + allBtn + '</div>', p = a.p;
     var P = p[k]; if (P) h += '<div class="grid c2 d2" style="margin-bottom:12px">' + pcard(k, P, '#/d/' + k, a).replace('data-go', 'data-x') + '</div>';
     var fn = DET[k]; h += fn ? fn(a) : '<div class="empty">No detail for this metric.</div>';
     return h;
@@ -713,7 +739,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v22';
+  G.VERSION = 'v23';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
