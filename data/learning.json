@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-12-26",
+  "items": [
+    { "id": "gp-mcentrex", "title": "GP M-Centrex Service Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1KONrH94pkZ5qyHEvwWAYr0jpSvtYoQxd", "drive": "1KONrH94pkZ5qyHEvwWAYr0jpSvtYoQxd", "date": "2026-12-26" },
+    { "id": "gp-roaming", "title": "GP Roaming Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1RTI82VIbBhTjBUHBgE0gypZ8OZIYWIQU", "drive": "1RTI82VIbBhTjBUHBgE0gypZ8OZIYWIQU", "date": "2026-12-26" },
+    { "id": "gp-volte", "title": "GP VoLTE Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=10jYlDm8Jcl9QLMfaqLraSfZnGFK7Yx71", "drive": "10jYlDm8Jcl9QLMfaqLraSfZnGFK7Yx71", "date": "2026-12-26" },
+    { "id": "gp-vowifi", "title": "GP VoWiFi Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1VhT5FGF_RO30ckfb0N3888e7C2QQX65d", "drive": "1VhT5FGF_RO30ckfb0N3888e7C2QQX65d", "date": "2026-12-26" },
+    { "id": "gp-gpfi", "title": "GP GPFI Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1iBAST00PhrpG27iAs00CN-IPcLKKoZXb", "drive": "1iBAST00PhrpG27iAs00CN-IPcLKKoZXb", "date": "2026-12-26" },
+    { "id": "gp-alo", "title": "GP Alo Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1wJxzHmqKwrVQnzAhuwe0c9Ank8xQYbHr", "drive": "1wJxzHmqKwrVQnzAhuwe0c9Ank8xQYbHr", "date": "2026-12-26" },
+    { "id": "bulk-sms-cmp", "title": "Bulk SMS / Corporate Messaging Platform (CMP) Service Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1KvYzrpfTYfrIybcXqe7H1zhyR1RsU5o2", "drive": "1KvYzrpfTYfrIybcXqe7H1zhyR1RsU5o2", "date": "2026-12-26" },
+    { "id": "team-tracker", "title": "Team Tracker Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1v0r5eIdRUoY1G11lEadzWyIqBzrme2V9", "drive": "1v0r5eIdRUoY1G11lEadzWyIqBzrme2V9", "date": "2026-12-26" },
+    { "id": "train-tracker", "title": "Train Tracker Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1tF72ewseTg0LsN2NdU9IuFphq9A6XQMq", "drive": "1tF72ewseTg0LsN2NdU9IuFphq9A6XQMq", "date": "2026-12-26" },
+    { "id": "one-ai", "title": "One AI Full Modality (All AI Platform in One Platform)", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1Tw4LWpoZCw9-s-hzVcgyn3dNtnLhKqW5", "drive": "1Tw4LWpoZCw9-s-hzVcgyn3dNtnLhKqW5", "date": "2026-12-26" },
+    { "id": "one-games", "title": "One Games Full Modality", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1pLi6lEHuMZrjKMaw8cgG-WvZMbcIJJ7C", "drive": "1pLi6lEHuMZrjKMaw8cgG-WvZMbcIJJ7C", "date": "2026-12-26" },
+    { "id": "welcome-tune", "title": "Business Welcome Tune Setting Process", "kind": "file", "src": "https://drive.google.com/uc?export=view&id=1lTFxinxBvhqRWQ-eKGVCyfy0V20XxLMd", "drive": "1lTFxinxBvhqRWQ-eKGVCyfy0V20XxLMd", "date": "2026-12-26" }
+  ]
+}
