@@ -356,5 +356,10 @@
       G.renderView();
     }
   });
+  // Admin Team Overview: fills the 'All Team Leaders' KPI table (same numbers as the Supervisor KPI page)
+  G.allTlKpiFill = async function () {
+    await loadTk();
+    var el = document.getElementById('gxAllTl'); if (el) el.innerHTML = allTlTable(allTLs());
+  };
   G.kx = { tlAuto: tlAuto, tlItems: tlItems, tlBonus: tlBonus, calcTL: calcTL, tlVals: tlVals, mkScorer: mkScorer, scorerOf: scorerOf, agentVals: agentVals, gradeOf: gradeOf, saved: saved, loadTk: loadTk, nextLevel: nextLevel };
 })();
