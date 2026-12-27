@@ -431,12 +431,6 @@
       return '<div class="pb-r" data-go="#/tl/' + enc(g.tl) + '"><b>' + esc(g.tl) + '</b><div>' + KS.map(function (k) { var f = failCounts(k[0], g.L), per = f[0] / g.L.length; return '<span class="pb-b" title="' + k[1] + ': ' + f[0] + ' total"><i style="width:' + Math.max(per ? 3 : 0, per / mxs[k[0]] * 100).toFixed(1) + '%;background:' + k[2] + '"></i><em>' + per.toFixed(1) + '</em></span>'; }).join('') + '</div></div>';
     }).join('') + '</div><div class="lg">' + KS.map(function (k) { return '<span><i style="background:' + k[2] + '"></i>' + k[1] + '</span>'; }).join('') + '</div></div>';
   }
-  function chartHeat(G2) {
-    var ps = G.params;
-    return '<div class="card glass ch"><h3>🔥 KPI strength heat-map</h3><p class="sm mut">% of the maximum points earned, team average. Green = strong, red = weak. Tap a cell to open that KPI for the team.</p><div class="tw tlk hw"><table class="heat"><thead><tr><th>Team Leader</th>' + ps.map(function (p) { return '<th class="num" title="' + esc(p.label) + '">' + esc(shortLbl(p)) + '</th>'; }).join('') + '</tr></thead><tbody>' + G2.map(function (g) {
-      return '<tr><td data-go="#/tl/' + enc(g.tl) + '" style="cursor:pointer"><b>' + esc(g.tl) + '</b></td>' + ps.map(function (p) { var v = achv(g.L, p); return '<td class="num" data-go="#/t/' + p.k + '/' + enc(g.tl) + '" style="cursor:pointer;' + heatCol(v) + '">' + (v == null ? '–' : Math.round(v * 100)) + '</td>'; }).join('') + '</tr>';
-    }).join('') + '</tbody></table></div></div>';
-  }
   function radarSvg(L, all) {
     var ps = G.params, n = ps.length, R = 92, cx = 130, cy = 120;
     function pt(i, v) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; }
@@ -451,7 +445,7 @@
   function tlAnalysis(L) {
     var G2 = tlGroups(L); if (G2.length < 2) return '';
     window.__gxRad = function (tl) { var g = G2.filter(function (x) { return x.tl === tl; })[0]; return g ? radarSvg(g.L, L) : ''; };
-    return '<div class="sp"></div><h3 class="sec-h">📊 Team Leader analysis</h3><div class="grid c2 ch-grid">' + chartBars(G2) + chartCats(G2) + chartProblems(G2) + chartRadar(G2, L) + '</div>' + chartHeat(G2);
+    return '<div class="sp"></div><h3 class="sec-h">📊 Team Leader analysis</h3><div class="grid c2 ch-grid">' + chartBars(G2) + chartCats(G2) + chartProblems(G2) + chartRadar(G2, L) + '</div><div id="gxAllTl"></div>';
   }
 
   // every Team Leader x every KPI: team value (small) and average points (bold); scroll sideways on a phone
@@ -498,6 +492,7 @@
     var h = '<div class="page-title"><h2>Team Overview</h2><span class="chip p">' + (G.proc === 'All' ? 'Premium + Mass' : G.proc) + '</span><span class="chip">' + L.length + ' agents</span><span class="chip c">' + esc(monthLabel(G.month)) + '</span></div>';
     h += dataNote() + '<p class="sm mut">Tap any card to see the Team Leaders’ score for it, then a Team Leader to see the agents, then an agent for the full performance.</p>';
     h += pies(L, false) + ovCards(L, '') + tlKpiTable(L) + tlAnalysis(L);
+    setTimeout(function () { if (G.allTlKpiFill) G.allTlKpiFill(); }, 0);
     h += '<div class="sp"></div><div class="card"><h3>🏆 Top 5 leaderboard <button class="btn sm ghost" data-go="#/t/final" style="float:right">By team leader</button></h3><div class="list">' +
       best.slice(0, 5).map(function (a, i) { return '<button class="pitem" data-open-agent="' + a.eid + '"><b style="width:22px;color:var(--p6)">' + (i + 1) + '</b>' + av(a, 'sm') + '<span class="t"><b>' + esc(a.name) + '</b><span class="sm mut">' + a.eid + ' · TL ' + esc(a.tl) + ' · ' + a.process + '</span></span><span class="chip g">' + n2(a.final) + ' · ' + esc(a.cat) + '</span></button>'; }).join('') + '</div></div>';
     h += tlRanking(L);
@@ -778,7 +773,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v29';
+  G.VERSION = 'v30';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
