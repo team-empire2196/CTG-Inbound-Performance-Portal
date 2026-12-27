@@ -209,6 +209,44 @@
     for (var j = items.length; j < rows.length; j++) h += row(rows[j], j);
     return h + '</tbody></table></div>';
   }
+  /* ---------- ALL options (read-only full detail; the what-if editing stays on the single pages) ---------- */
+  var ALL = '__all__';
+  function tlStaticHtml(tl) {
+    var auto = tlAuto(tl); if (!auto.N) return '';
+    var items = tlItems(auto.proc), bonus = tlBonus(auto.proc), vals = tlVals(tl, auto, saved(tl), {}), c = calcTL(items, bonus, vals.official);
+    var rows = '', sec = 0;
+    c.rows.forEach(function (r) {
+      var it = r.it, v = r.v;
+      if (r.bonus && !sec) { sec = 1; rows += '<tr class="kx-sec"><td colspan="3">Bonus / penalty</td></tr>'; }
+      var act = it.unit === 'yn' ? (v || '–') : (v == null ? '<span class="mut">No data</span>' : (it.unit === 'pct' ? f1(v) + ' %' : f1(v)));
+      var pts = r.bonus ? (r.p === 0 ? '0 %' : (r.p > 0 ? '+' : '') + Math.round(r.p * 100) + ' %') : r.p.toFixed(2) + (it.max ? ' <small>/ ' + it.max + '</small>' : '');
+      rows += '<tr><td><b>' + esc(it.label) + '</b><div class="sm mut">' + esc(it.tgt) + '</div></td><td class="num">' + act + '</td><td class="num"><b>' + pts + '</b></td></tr>';
+    });
+    return '<div class="card" style="margin-bottom:14px"><div class="kx-bar-h"><h3>' + esc(tl) + ' <span class="sm mut">' + esc(auto.proc) + ' · ' + auto.N + ' agents</span></h3><div>' + gradeChip(c.grade) + ' <b>' + c.final.toFixed(2) + '</b> / 4.00 · incentive ' + c.grade[3] + '% · amount ' + c.grade[4] + '</div></div>' +
+      '<div class="sm mut">Base ' + c.base.toFixed(2) + ' · bonus / penalty ' + (c.net >= 0 ? '+' : '') + Math.round(c.net * 100) + '%</div>' +
+      '<div class="tw"><table class="kx-t"><thead><tr><th>Parameter</th><th class="num">Actual</th><th class="num">Points</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+  function allTlFullHtml(tls) {
+    return '<div class="sp"></div><h3 class="sec-h">Every supervisor · full KPI detail</h3>' + tls.map(tlStaticHtml).join('');
+  }
+  function agentStaticHtml(a) {
+    var sc = scorerOf(a.process);
+    var head = '<div class="kx-bar-h"><h3>' + esc(a.name) + ' <span class="sm mut">EID ' + esc(a.eid) + ' · TL ' + esc(a.tl) + ' · ' + esc(a.process) + '</span></h3>';
+    if (isOjt(a) || !sc || a.total == null) return '<div class="card" style="margin-bottom:14px">' + head + '<span class="sm mut">' + (isOjt(a) ? 'OJT agent (different formula)' : 'No score (no duty / no data)') + '</span></div></div>';
+    var base = agentVals(a), cO = sc.calc(base);
+    var rows = AG_ORDER.filter(function (k) { return a.p[k] && G.pmeta[k]; }).map(function (k) {
+      var m = G.pmeta[k], o = a.p[k], isB = ['dkb', 'quiz', 'esc'].indexOf(k) >= 0, p = cO.pp[k] || 0;
+      var shown = k === 'sd' ? base.sd + ' valid' : (o.v == null ? '<span class="mut">' + esc(o.vt || 'No data') + '</span>' : m.unit === 'pct' ? G.pct(o.v) : m.unit === 'sec' ? Math.round(o.v) + ' s' : String(o.v));
+      var pts = isB ? (p > 0 ? '+' : '') + Math.round(p * 100) + ' %' : p.toFixed(2);
+      return '<tr><td><b>' + esc(m.label) + '</b>' + (isB ? ' <span class="chip p">bonus %</span>' : '') + '</td><td class="num">' + shown + '</td><td class="num"><b>' + pts + '</b></td></tr>';
+    }).join('');
+    return '<div class="card" style="margin-bottom:14px">' + head + '<b>' + cO.final.toFixed(2) + '</b> · ' + esc(cO.cat) + '</div></div>' +
+      '<div class="tw"><table class="kx-t"><thead><tr><th>Parameter</th><th class="num">Actual</th><th class="num">Points</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+  function allAgentsHtml(list) {
+    var L = list.slice().sort(function (x, y) { return x.name.localeCompare(y.name); });
+    return '<div class="sp"></div><h3 class="sec-h">All agents · full KPI detail (' + L.length + ')</h3><p class="sm mut">Official values, read-only. Pick one agent in the list above to change values (what-if).</p>' + L.map(function (a) { return '<div style="margin-bottom:14px">' + agentStaticHtml(a).replace(/<div class="card" style="margin-bottom:14px">/, '<div class="card">') + '</div>'; }).join('');
+  }
   function tlPageHtml(tl) {
     var auto = tlAuto(tl); if (!auto.N) return '<div class="empty card">No agents found for ' + esc(tl) + ' in this month.</div>';
     var sv = saved(tl), dr = K.draftTL[norm(tl)] || {}, items = tlItems(auto.proc), bonus = tlBonus(auto.proc), vals = tlVals(tl, auto, sv, dr);
@@ -250,11 +288,12 @@
   G.pages.tlkpi = async function (arg) {
     var role = G.user.role, tls = allTLs();
     if (role === 'supervisor') K.tl = myTl();
-    else { var want = decodeURIComponent(arg || ''); if (want && tls.some(function (t) { return t === want; })) K.tl = want; if (!K.tl || tls.indexOf(K.tl) < 0) K.tl = tls[0] || ''; }
+    else { var want = decodeURIComponent(arg || ''); if (want === ALL) K.tl = ALL; else if (want && tls.some(function (t) { return t === want; })) K.tl = want; if (!K.tl || (K.tl !== ALL && tls.indexOf(K.tl) < 0)) K.tl = tls[0] || ''; }
     await loadTk();
     var h = '<div class="page-title"><h2>Supervisor KPI</h2></div>';
     if (role === 'admin') {
-      h += '<div class="au-filter"><select id="kxTL">' + tls.map(function (t) { return '<option' + (t === K.tl ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>';
+      h += '<div class="au-filter"><select id="kxTL"><option value="' + ALL + '"' + (K.tl === ALL ? ' selected' : '') + '>All supervisors</option>' + tls.map(function (t) { return '<option' + (t === K.tl ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>';
+      if (K.tl === ALL) { K.cur = null; return h + allTlTable(tls) + allTlFullHtml(tls); }
     }
     h += tlPageHtml(K.tl);
     if (role === 'admin') h += allTlTable(tls);
@@ -324,14 +363,15 @@
     var role = G.user.role, list;
     if (role === 'admin' && !K.tlF && !K.tlFInit) { K.tlFInit = 1; K.tlF = ''; }
     list = agentChoices();
-    var want = decodeURIComponent(arg || ''); if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
-    if (!K.eid || !list.some(function (a) { return a.eid === K.eid; })) K.eid = list[0] ? list[0].eid : '';
+    var want = decodeURIComponent(arg || ''); if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
+    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = list[0] ? list[0].eid : '';
     var a = G.byEid[K.eid], h = '<div class="page-title"><h2>' + (role === 'agent' ? 'My KPI' : 'Agent KPI') + '</h2></div>';
     if (role !== 'agent') {
       h += '<div class="au-filter">';
       if (role === 'admin') h += '<select id="kxTLF"><option value="">All Supervisors</option>' + allTLs().map(function (t) { return '<option' + (t === K.tlF ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>';
-      h += '<select id="kxAg">' + list.slice().sort(function (x, y) { return x.name.localeCompare(y.name); }).map(function (x) { return '<option value="' + esc(x.eid) + '"' + (x.eid === K.eid ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(x.eid) + '</option>'; }).join('') + '</select></div>';
+      h += '<select id="kxAg"><option value="' + ALL + '"' + (K.eid === ALL ? ' selected' : '') + '>All agents</option>' + list.slice().sort(function (x, y) { return x.name.localeCompare(y.name); }).map(function (x) { return '<option value="' + esc(x.eid) + '"' + (x.eid === K.eid ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(x.eid) + '</option>'; }).join('') + '</select></div>';
     }
+    if (K.eid === ALL) { K.curAg = null; return h + allAgentsHtml(list); }
     return h + agentHtml(a);
   };
 
