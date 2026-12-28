@@ -85,5 +85,5 @@
   new MutationObserver(pgChange).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] });
   G.fx = { mount: mount, setMode: setMode };
   // login page (dark gradient): connected nodes; mounted once
-  var lg = document.querySelector('.login-bg'); if (lg) mount(lg.parentNode, 'net', { dark: true, a: 2.2 });
+  var lg = document.querySelector('.login-bg'); if (lg && !(window.matchMedia && window.matchMedia('(max-width:600px)').matches)) mount(lg.parentNode, 'net', { dark: true, a: 2.2 });
 })();
