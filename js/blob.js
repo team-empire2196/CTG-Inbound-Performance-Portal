@@ -1,6 +1,7 @@
 /* blob.js - liquid-metal blob on the login page. Press / click / tap anywhere: a blob appears there,
  * follows the pointer while held, stretches and sloshes with the movement, and bursts into droplets
- * when released. STYLE: 'chrome' | 'jelly' | 'pearl' | 'ink'. Pure canvas, never blocks the form. */
+ * when released. Shading is environment-style (reflected sky, horizon and ground that bend with the
+ * motion, contact shadow, rim darkening, sharp specular). STYLE: 'chrome' | 'jelly' | 'pearl' | 'ink'. */
 (function () {
   'use strict';
   var STYLE = 'chrome';
@@ -13,7 +14,7 @@
   function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   size(); window.addEventListener('resize', size);
 
-  var N = 40, TAU = Math.PI * 2;
+  var N = 56, TAU = Math.PI * 2;
   var blob = null, drops = [], raf = 0;
 
   function loginOpen() { var l = document.getElementById('login'); return !!l && !l.hidden; }
@@ -40,8 +41,8 @@
     b.bulge = 1.25;
   }
 
-  // physics: the blob chases the pointer with a spring; its outline is a ring of springy points that
-  // bulge toward the direction of travel, so it stretches on the move and sloshes back when it stops
+  // physics: a ring of springy points; they bulge toward the direction of travel (stretch) and ring
+  // back with damping (slosh) when the pointer stops
   function step(b) {
     var dx = b.tx - b.x, dy = b.ty - b.y;
     b.vx = (b.vx + dx * 0.09) * 0.78; b.vy = (b.vy + dy * 0.09) * 0.78;
@@ -54,59 +55,93 @@
     var t = performance.now() / 1000 + b.seed, scale = (1 - b.shrink) * b.bulge;
     for (var i = 0; i < N; i++) {
       var a = i / N * TAU, al = Math.cos(a - b.ang);
-      var target = b.R * scale * (1 + 0.42 * b.sp * Math.max(0, al) - 0.12 * b.sp * Math.max(0, -al) + 0.04 * Math.sin(t * 3 + i * 0.9));
+      var target = b.R * scale * (1 + 0.36 * b.sp * Math.max(0, al) - 0.1 * b.sp * Math.max(0, -al) + 0.025 * Math.sin(t * 3 + i * 0.9));
       b.vel[i] = (b.vel[i] + (target - b.rad[i]) * 0.16) * 0.86;
       b.rad[i] = Math.max(0, b.rad[i] + b.vel[i]);
     }
   }
 
-  function fillFor(style, x, y, R) {
-    var g;
-    if (style === 'jelly') {
-      g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.3, R * 0.1, x, y, R * 1.1);
-      g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.35, 'rgba(199,120,230,.8)'); g.addColorStop(0.75, 'rgba(104,38,125,.75)'); g.addColorStop(1, 'rgba(58,18,73,.85)');
-    } else if (style === 'pearl') {
-      g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.3, R * 0.05, x, y, R * 1.05);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#f6eefb'); g.addColorStop(0.75, '#d8ecf7'); g.addColorStop(1, '#f7e3ef');
-    } else if (style === 'ink') {
-      g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.35, R * 0.05, x, y, R * 1.05);
-      g.addColorStop(0, '#3b3146'); g.addColorStop(0.5, '#120a1a'); g.addColorStop(1, '#030206');
-    } else { // chrome
-      g = ctx.createLinearGradient(x - R, y - R, x + R, y + R);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.18, '#8e96a0'); g.addColorStop(0.38, '#2a2e35'); g.addColorStop(0.5, '#c9d0d8'); g.addColorStop(0.66, '#f4f6f8'); g.addColorStop(0.82, '#6b727c'); g.addColorStop(1, '#1d2026');
-    }
-    return g;
-  }
-  function outline(pts) {
-    var n = pts.length; ctx.beginPath();
-    var m0x = (pts[n - 1][0] + pts[0][0]) / 2, m0y = (pts[n - 1][1] + pts[0][1]) / 2; ctx.moveTo(m0x, m0y);
-    for (var i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
-    ctx.closePath();
-  }
-  function drawBlob(b) {
+  function outlinePath(b) {
     var pts = [];
     for (var i = 0; i < N; i++) { var a = i / N * TAU; pts.push([b.x + Math.cos(a) * b.rad[i], b.y + Math.sin(a) * b.rad[i]]); }
-    outline(pts);
+    var n = pts.length; ctx.beginPath();
+    ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+    for (var j = 0; j < n; j++) { var p = pts[j], q = pts[(j + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  }
+
+  // contact shadow under the blob: a soft dark pool, squashed when the blob is moving fast
+  function shadow(x, y, R, sp) {
+    var sy = y + R * 0.92, rx = R * (0.95 + 0.35 * sp), ry = R * 0.2;
+    ctx.save(); ctx.translate(x, sy); ctx.scale(1, ry / rx);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(0.6, 'rgba(0,0,0,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
+  }
+
+  // the body: reflections are laid out along the motion axis, so they bend and slide as the blob moves
+  function paintBody(style, x, y, R, ang, sp, withPath) {
     ctx.save();
-    if (STYLE === 'jelly') { ctx.shadowColor = 'rgba(104,38,125,.5)'; ctx.shadowBlur = 18; }
-    ctx.fillStyle = fillFor(STYLE, b.x, b.y, b.R); ctx.fill();
-    ctx.restore();
-    // highlights per style
-    ctx.save();
-    if (STYLE === 'pearl') {
-      var gi = ctx.createLinearGradient(b.x - b.R, b.y, b.x + b.R, b.y);
-      gi.addColorStop(0, 'rgba(120,220,255,.55)'); gi.addColorStop(0.5, 'rgba(255,150,220,.55)'); gi.addColorStop(1, 'rgba(160,255,200,.55)');
-      ctx.strokeStyle = gi; ctx.lineWidth = 2; ctx.stroke();
+    withPath(); ctx.clip();
+    var ax = Math.cos(ang + Math.PI / 2) * R * 1.2, ay = Math.sin(ang + Math.PI / 2) * R * 1.2, g;
+    if (style === 'chrome') {
+      // reflected environment: bright sky, dark horizon band, mid ground, bright bounce, dark floor
+      g = ctx.createLinearGradient(x - ax, y - ay, x + ax, y + ay);
+      g.addColorStop(0, '#f8fbff'); g.addColorStop(0.2, '#cfd6df'); g.addColorStop(0.4, '#5b636e');
+      g.addColorStop(0.47, '#14171c'); g.addColorStop(0.53, '#2a2f37'); g.addColorStop(0.62, '#9ba4ae');
+      g.addColorStop(0.74, '#ffffff'); g.addColorStop(0.86, '#6e7682'); g.addColorStop(1, '#1b1e24');
+    } else if (style === 'jelly') {
+      g = ctx.createLinearGradient(x - ax, y - ay, x + ax, y + ay);
+      g.addColorStop(0, 'rgba(255,190,240,.85)'); g.addColorStop(0.45, 'rgba(160,70,190,.8)'); g.addColorStop(0.8, 'rgba(78,22,96,.88)'); g.addColorStop(1, 'rgba(40,10,50,.9)');
+    } else if (style === 'pearl') {
+      g = ctx.createLinearGradient(x - ax, y - ay, x + ax, y + ay);
+      g.addColorStop(0, '#fff6fb'); g.addColorStop(0.25, '#e4d9ff'); g.addColorStop(0.45, '#cdeefe'); g.addColorStop(0.65, '#fbe3f1'); g.addColorStop(0.85, '#dff7ea'); g.addColorStop(1, '#f2e8f7');
+    } else { // ink
+      g = ctx.createLinearGradient(x - ax, y - ay, x + ax, y + ay);
+      g.addColorStop(0, '#2c2638'); g.addColorStop(0.42, '#0d0a12'); g.addColorStop(0.5, '#23304a'); g.addColorStop(0.6, '#07050a'); g.addColorStop(1, '#16121c');
     }
-    if (STYLE === 'chrome') { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(b.x - b.R * 0.3, b.y - b.R * 0.35, b.R * 0.22, b.R * 0.12, -0.6, 0, TAU); ctx.fill(); }
-    else { ctx.fillStyle = STYLE === 'ink' ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(b.x - b.R * 0.3, b.y - b.R * 0.35, b.R * 0.2, b.R * 0.11, -0.6, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = g; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4);
+    // volume: darker rim (fresnel-like) and a soft light on the far side
+    var rim = ctx.createRadialGradient(x, y, R * 0.45, x, y, R * 1.08);
+    rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(0.8, 'rgba(0,0,0,.12)');
+    rim.addColorStop(1, style === 'pearl' ? 'rgba(120,90,140,.25)' : 'rgba(0,0,0,.5)');
+    ctx.fillStyle = rim; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4);
+    var lit = ctx.createRadialGradient(x + R * 0.45, y + R * 0.5, 0, x + R * 0.45, y + R * 0.5, R * 0.55);
+    lit.addColorStop(0, style === 'ink' ? 'rgba(120,150,220,.35)' : 'rgba(255,255,255,.35)'); lit.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lit; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4);
+    if (style === 'jelly') { // subsurface glow
+      var sss = ctx.createRadialGradient(x, y, 0, x, y, R * 0.9);
+      sss.addColorStop(0, 'rgba(255,200,250,.45)'); sss.addColorStop(1, 'rgba(255,200,250,0)');
+      ctx.fillStyle = sss; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4);
+    }
+    if (style === 'pearl') { // iridescent sheen
+      var irid = ctx.createLinearGradient(x - R, y - R * 0.6, x + R, y + R * 0.6);
+      irid.addColorStop(0, 'rgba(120,220,255,.35)'); irid.addColorStop(0.5, 'rgba(255,150,220,.1)'); irid.addColorStop(1, 'rgba(160,255,200,.35)');
+      ctx.fillStyle = irid; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4);
+    }
     ctx.restore();
+    // specular glints (sharp, bright) and a soft secondary glint
+    ctx.save();
+    ctx.fillStyle = style === 'ink' ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.95)';
+    ctx.shadowColor = 'rgba(255,255,255,.7)'; ctx.shadowBlur = R * 0.12;
+    ctx.beginPath(); ctx.ellipse(x - R * 0.32, y - R * 0.4, R * 0.2, R * 0.11, -0.7, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.beginPath(); ctx.ellipse(x + R * 0.38, y + R * 0.42, R * 0.1, R * 0.05, -0.7, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBlob(b) {
+    shadow(b.x, b.y, b.R * (1 - b.shrink), b.sp);
+    var sp = b.sp, ang = b.ang;
+    paintBody(STYLE, b.x, b.y, b.R, ang, sp, function () { outlinePath(b); });
   }
   function drawDrops() {
     for (var i = 0; i < drops.length; i++) {
-      var d = drops[i]; ctx.save(); ctx.globalAlpha = Math.max(0, d.life);
-      ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0.5, d.r * (0.6 + 0.4 * d.life)), 0, TAU);
-      ctx.fillStyle = fillFor(STYLE, d.x, d.y, d.r); ctx.fill(); ctx.restore();
+      var d = drops[i]; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, d.life * 1.2));
+      var r = Math.max(0.5, d.r * (0.6 + 0.4 * d.life));
+      paintBody(STYLE, d.x, d.y, r, 0, 0, function () { ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, TAU); });
+      ctx.restore();
     }
   }
   function updateDrops() {
