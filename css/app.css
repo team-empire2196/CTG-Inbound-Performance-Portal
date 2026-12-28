@@ -577,3 +577,14 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 /* My performance (Team Leader / Agent): team member drop-down */
 .perfbar{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .perfbar select{width:100%;padding:12px;border:1.5px solid var(--p6);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:600}
+
+/* ===== v32: login glitch fix on phones =====
+ * The login page stacked several endless animations (moving full-screen gradient, spinning card border,
+ * pulsing glow/rings, logo glow) on top of a canvas loop. On phones that repaints the whole screen every
+ * frame and makes the page flicker/jump. Phones keep one smooth entrance; desktop is unchanged. */
+@media(max-width:600px){
+  .login,.login::before,.login-bg i,.login-logo,.login-card,.login-card::before,.login-card::after{animation:none!important}
+  .login{background:linear-gradient(150deg,var(--p9),var(--p6) 62%,#7a3a93)}
+  .login-card{animation:cardIn .6s cubic-bezier(.2,.9,.3,1) both!important}
+  .login-card::before,.login-card::after{display:none}
+}
