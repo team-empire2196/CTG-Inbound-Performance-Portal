@@ -135,11 +135,16 @@
       // ask the browser to re-check sw.js on every load, and reload once when a NEW worker takes
       // control - so phones never stay stuck on an old cached app version after an update
       navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) {} }).catch(function () {});
-      var reloaded = false;
+      // reload only when an UPDATED worker replaces one that was already running (never on a first visit),
+      // and at most once per 10 minutes, so a storage quirk on a phone can never cause a reload loop
+      var hadController = !!navigator.serviceWorker.controller, reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (reloaded) return;
+        if (reloaded || !hadController) return;
         reloaded = true;
-        try { if (!sessionStorage.getItem('gx_sw_reloaded')) { sessionStorage.setItem('gx_sw_reloaded', '1'); location.reload(); } } catch (e) {}
+        try {
+          var last = +(localStorage.getItem('gx_sw_reload_at') || 0);
+          if (Date.now() - last > 600000) { localStorage.setItem('gx_sw_reload_at', String(Date.now())); location.reload(); }
+        } catch (e) {}
       });
     }
   }

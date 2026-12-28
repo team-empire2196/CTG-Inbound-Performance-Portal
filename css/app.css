@@ -588,3 +588,5 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
   .login-card{animation:cardIn .6s cubic-bezier(.2,.9,.3,1) both!important}
   .login-card::before,.login-card::after{display:none}
 }
+/* v33: dragging for the login blob should not highlight the decorative login text (inputs stay selectable) */
+.login-card h1,.login-sub,.login-logo,.login-note,.login-card label,.login-card .btn,.login-card button{-webkit-user-select:none;user-select:none}
