@@ -29,7 +29,7 @@
   ];
   var AGENT_COMMON = { hash: '5f6c47e66e844c711fc8b14048a8e741cfec318dd3b4acaa09f4c0ee8e5889a5' }; // legacy: sha256('agent:' + password)
   // Mentors (Daily Task): they sign in on the Supervisor Login page with their full name + the mentor password
-  var MENTORS = ['Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Kamrul Hasan Rajon', 'Habibur Rahman Alve', 'Mahbub Talukder Rimon'];
+  var MENTORS = ['Md.Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Md. Kamrul Hasan Rajon', 'Habibur Rahaman Alve', 'Mahbub Talukder Rimon'];
   var MENTOR_COMMON = { cred: { s: 'o_vigaC-n7yYPtiwKx8R9Q', i: 210000, h: '13aaa91ef9b3a9791f44dfbe69bb561f2aef47377a40ec0072bde488e06709e6' } }; // preimage 'mentor:<password>' (scripts/make_hash.js --mentor-common)
   var SUP_COMMON = { hash: '71adecbaed8aac223a6c07e4dde768430e73f95b2a79b1d8d987dfda6fb87f8f' };   // legacy: sha256('sup:' + password)
   var AGENT_OWN = {
