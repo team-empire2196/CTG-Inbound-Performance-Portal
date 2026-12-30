@@ -73,6 +73,32 @@ GX_XLSX_PASSWORD="…" node scripts/build_data.js \
 
 Then commit and push — GitHub Pages redeploys automatically.
 
+## Learning Modality (videos for everyone)
+
+The **Learning Modality** menu (all roles) shows training videos from `data/learning.json`.
+Three item kinds:
+
+| kind | what it is | src example |
+|---|---|---|
+| `file` | an .mp4 in the repo's `videos/` folder — plays inside the portal | `videos/system-tour.mp4` |
+| `file` (Drive-hosted) | a Google Drive mp4 shared as "anyone with link" — streams inside the portal; add `"drive": "<file id>"` so the player gets an "Open in Drive" fallback | `https://drive.google.com/uc?export=view&id=FILE_ID` |
+| `youtube` | a YouTube video — embedded player | `https://youtu.be/XXXXXXXXXXX` |
+| `link` | any https material (PDF, Drive, docs) — opens in a new tab | `https://…/handbook.pdf` |
+
+The CSP on both pages already allows Drive video streaming (`media-src … drive.google.com …`).
+
+To publish a video:
+
+1. Put the .mp4 into `videos/` (keep each file **under 50 MB** — GitHub rejects >100 MB and
+   warns above 50 MB; larger videos belong on YouTube, then use the `youtube` kind).
+2. Add an entry to `data/learning.json`:
+   ```json
+   { "id": "system-tour", "title": "Portal System Tour", "desc": "5 min walkthrough",
+     "kind": "file", "src": "videos/system-tour.mp4", "date": "2026-12-26" }
+   ```
+3. Commit + push — GitHub Pages redeploys. Videos are NOT cached by the service worker
+   list (`data/*.json` is fetched fresh); the mp4 itself benefits from Pages' normal caching.
+
 ## Publishing checklist (one release)
 
 1. Make the change.

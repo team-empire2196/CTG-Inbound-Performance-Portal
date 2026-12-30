@@ -45,5 +45,13 @@ test('CSP is declared on both pages', () => {
     const html = read(f);
     assert.match(html, /http-equiv="Content-Security-Policy"/, f + ' has a CSP meta tag');
     assert.match(html, /script-src 'self'/, f + ' CSP restricts scripts');
+    assert.match(html, /js\/learn\.js\?v=/, f + ' loads the Learning Modality module');
   }
+});
+
+test('Learning Modality is in the menu of every role', () => {
+  const app = read('js/app.js');
+  const navBlock = app.slice(app.indexOf('var NAV = {'), app.indexOf('function route()'));
+  assert.equal((navBlock.match(/\['learn','Learning Modality'/g) || []).length, 3, 'learn is in admin, supervisor and agent NAV');
+  assert.match(app, /'Learning Modality': 'Learn'/, 'mobile short label exists');
 });
