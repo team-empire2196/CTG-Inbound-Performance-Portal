@@ -590,3 +590,23 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 }
 /* v33: dragging for the login blob should not highlight the decorative login text (inputs stay selectable) */
 .login-card h1,.login-sub,.login-logo,.login-note,.login-card label,.login-card .btn,.login-card button{-webkit-user-select:none;user-select:none}
+
+/* ===== v35: Daily Task (Team Leader Task, Mentor Daily Task, admin Daily Task) ===== */
+.dt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.dt-bar{height:8px;border-radius:6px;background:rgba(125,58,148,.15);margin:8px 0;overflow:hidden}
+.dt-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--cy),var(--lime));transition:width .4s}
+.dt-item{margin-bottom:12px}
+.dt-item.dt-done{border-left:4px solid var(--lime)}
+.dt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.dt-row>input[type=text],.dt-row>input[type=time]{flex:1;min-width:120px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+.dt-row label{display:flex;gap:6px;align-items:center}
+.dt-lk{min-height:18px;margin-top:4px}
+.dt-warn{color:var(--bad,#d4424e);font-weight:700}
+.dt-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.dt-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:13px}
+.dt-yn{display:inline-flex;border-radius:10px;overflow:hidden;border:1.5px solid var(--line);margin-top:8px;flex-wrap:wrap}
+.dt-yn button{padding:9px 14px;background:var(--card,#fff);color:var(--ink);border:0;font:inherit;font-weight:600;cursor:pointer}
+.dt-yn button.on{background:var(--p6);color:#fff}
+.dt-hyg{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.dt-big{width:100%;padding:16px;font-size:17px;margin:8px 0}
+.dt-big.ok{background:#2e8b2e;color:#fff}

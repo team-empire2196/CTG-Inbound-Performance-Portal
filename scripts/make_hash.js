@@ -30,6 +30,7 @@ function help() {
   node scripts/make_hash.js --admin "user name" "password"        -> ADMINS entry (preimage: "user:password")
   node scripts/make_hash.js --agent-common "password"             -> AGENT_COMMON (preimage: "agent:password")
   node scripts/make_hash.js --supervisor-common "password"        -> SUP_COMMON (preimage: "sup:password")
+  node scripts/make_hash.js --mentor-common "password"           -> MENTOR_COMMON (preimage: "mentor:password")
   node scripts/make_hash.js --agent <eid> "password"              -> AGENT_OWN entry (preimage: "eid:password")
 
 Options:
@@ -71,6 +72,12 @@ switch (mode) {
     if (!password) die('usage: --supervisor-common "password"');
     const c = cred('sup:' + password);
     console.log('# In js/auth.js, replace SUP_COMMON with:\nconst SUP_COMMON = { cred: { s: "' + c.s + '", i: ' + c.i + ', h: "' + c.h + '" } };');
+    break;
+  }
+  case '--mentor-common': {
+    if (!password) die('usage: --mentor-common "password"');
+    const c = cred('mentor:' + password);
+    console.log('# In js/auth.js, replace MENTOR_COMMON with:\nconst MENTOR_COMMON = { cred: { s: "' + c.s + '", i: ' + c.i + ', h: "' + c.h + '" } };');
     break;
   }
   case '--agent': {

@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice', tk: 'tl_kpi_manual' };
+  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice', tk: 'tl_kpi_manual', dt: 'daily_tasks' };
   var me = { sup: '', key: '' }; // the logged-in supervisor (set by boot.js): name + the SUPERVISOR_KEY typed at login
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
@@ -56,6 +56,7 @@
     if (kind === 'ob') return [d.eid, d.option, d.itemKey, d.month].join('|');
     if (kind === 'ro') return [d.eid, d.forDate].join('|');
     if (kind === 'tk') return [norm(d.tl), d.month].join('|');
+    if (kind === 'dt') return [d.type, norm(d.name), d.date].join('|'); // one daily-task sheet per person per day
     return null;
   }
 
@@ -88,6 +89,7 @@
       if (opts.sup) {
         if (kind === 'cb' || kind === 'ob' || kind === 'tk') { if (norm(r.tl) !== norm(me.sup)) return false; }
         else if (kind === 'adj') { if (norm(r.supervisor) !== norm(me.sup) && norm(r.tl) !== norm(me.sup)) return false; }
+        else if (kind === 'dt') { if (norm(r.name) !== norm(me.sup)) return false; } // a TL or mentor sees only their own sheet
       } else if (!opts.admin && String(r.eid) !== String(opts.eid)) return false;
       return Object.keys(f).every(function (k) { return f[k] == null || f[k] === '' || String(r[k]) === String(f[k]); });
     }).map(function (r) { return (opts.sup && kind === 'sc' && norm(r.sup) !== norm(me.sup)) ? Object.assign({}, r, { number: maskNum(r.number) }) : r; });

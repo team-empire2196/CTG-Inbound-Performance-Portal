@@ -28,6 +28,9 @@
     // { user: 'rakib hossain', cred: { s: '<base64url salt>', i: 210000, h: '<hex digest>' }, name: 'Md Rakib Hossain', ... }
   ];
   var AGENT_COMMON = { hash: '5f6c47e66e844c711fc8b14048a8e741cfec318dd3b4acaa09f4c0ee8e5889a5' }; // legacy: sha256('agent:' + password)
+  // Mentors (Daily Task): they sign in on the Supervisor Login page with their full name + the mentor password
+  var MENTORS = ['Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Kamrul Hasan Rajon', 'Habibur Rahman Alve', 'Mahbub Talukder Rimon'];
+  var MENTOR_COMMON = { cred: { s: 'o_vigaC-n7yYPtiwKx8R9Q', i: 210000, h: '13aaa91ef9b3a9791f44dfbe69bb561f2aef47377a40ec0072bde488e06709e6' } }; // preimage 'mentor:<password>' (scripts/make_hash.js --mentor-common)
   var SUP_COMMON = { hash: '71adecbaed8aac223a6c07e4dde768430e73f95b2a79b1d8d987dfda6fb87f8f' };   // legacy: sha256('sup:' + password)
   var AGENT_OWN = {
     // '20309743': { s: '<base64url salt>', i: 210000, h: '<hex digest of eid + ":" + password>' }
@@ -99,6 +102,16 @@
     return { role: 'supervisor', name: hit, key: p };
   }
 
+  // mentor login: name must be one of the mentors + the mentor password
+  // returns {role:'mentor', name, key} | null     (key = the typed password, sent to the Google Script as supKey)
+  async function loginMentor(user, pass) {
+    var u = normUser(user), p = String(pass || '');
+    if (!u || !p || !subtle) return null;
+    var hit = MENTORS.filter(function (n) { return normUser(n) === u; })[0];
+    if (!hit || !await check(MENTOR_COMMON, 'mentor:' + p)) return null;
+    return { role: 'mentor', name: hit, key: p };
+  }
+
   /* ---- session (validated on every load) ---- */
   var SKEY = 'gx_session';
   function raw() { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
@@ -109,7 +122,8 @@
   }
   function load() {
     var s = raw();
-    if (!s || !s.role || ['admin', 'agent', 'supervisor'].indexOf(s.role) < 0) { clear(); return null; }
+    if (!s || !s.role || ['admin', 'agent', 'supervisor', 'mentor'].indexOf(s.role) < 0) { clear(); return null; }
+    if (s.role === 'mentor' && MENTORS.map(normUser).indexOf(normUser(s.name)) < 0) { clear(); return null; }
     if (s.role === 'admin' && !ADMINS.some(function (x) { return x.user === s.user; })) { clear(); return null; }
     if (s.role === 'agent' && !/^\d+$/.test(String(s.eid))) { clear(); return null; }
     if (s.role === 'supervisor' && !String(s.name || '').trim()) { clear(); return null; }
@@ -139,7 +153,7 @@
   function loginOk() { try { sessionStorage.removeItem(AKEY); } catch (e) {} }
 
   window.GxAuth = {
-    login: login, loginSupervisor: loginSupervisor, normUser: normUser, sha: sha, pbkdf2: pbkdf2,
+    login: login, loginSupervisor: loginSupervisor, loginMentor: loginMentor, MENTORS: MENTORS, normUser: normUser, sha: sha, pbkdf2: pbkdf2,
     save: save, load: load, touch: touch, clear: clear, ready: function () { return !!subtle; },
     loginGate: loginGate, loginFail: loginFail, loginOk: loginOk, needsRotation: needsRotation,
     KDF_ITERS: KDF_ITERS, SESSION_TTL: SESSION_TTL, IDLE_TTL: IDLE_TTL,
