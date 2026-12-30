@@ -84,6 +84,11 @@
       if (!okSup) { GxAuth.clear(); G.user = null; show('login'); showErr('This supervisor name is not in the data.'); return; }
       GxStore.setSupervisor(okSup, user.key); user.name = okSup;
     }
+    if (user.role === 'mentor') {
+      var okM = GxAuth.MENTORS.filter(function (n) { return G.norm(n) === G.norm(user.name); })[0];
+      if (!okM) { GxAuth.clear(); G.user = null; show('login'); showErr('This name is not on the mentor list.'); return; }
+      GxStore.setSupervisor(okM, user.key); user.name = okM;
+    }
     if (user.role === 'agent' && !G.byEid[user.eid]) { GxAuth.clear(); G.user = null; show('login'); showErr('This Employee ID is not in the ' + G.monthLabel(G.db.month) + ' data.'); return; }
     var start = function () { show('app'); G.buildShell(); if (!location.hash || location.hash === '#') location.hash = '#/' + G.homeId(); else G.renderView(); };
     if (withWelcome) welcome(user, start); else start();
@@ -111,7 +116,7 @@
       var wait = GxAuth.loginGate();
       if (wait) { showErr('Too many failed attempts. Please try again in ' + wait + ' s.'); return; }
       var u = $('#lgUser').value, p = $('#lgPass').value, btn = this.querySelector('button[type=submit]'); btn.disabled = true;
-      var r = SUPMODE ? await GxAuth.loginSupervisor(u, p, G.supNames()) : await GxAuth.login(u, p); btn.disabled = false;
+      var r = SUPMODE ? ((await GxAuth.loginSupervisor(u, p, G.supNames())) || (await GxAuth.loginMentor(u, p))) : await GxAuth.login(u, p); btn.disabled = false;
       if (!r) {
         var n = GxAuth.loginFail(), left = Math.max(0, 5 - n);
         var isSup = !SUPMODE && G.supNames().some(function (x) { return G.norm(x) === G.norm(u); });
