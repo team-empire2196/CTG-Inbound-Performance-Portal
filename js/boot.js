@@ -116,11 +116,12 @@
       var wait = GxAuth.loginGate();
       if (wait) { showErr('Too many failed attempts. Please try again in ' + wait + ' s.'); return; }
       var u = $('#lgUser').value, p = $('#lgPass').value, btn = this.querySelector('button[type=submit]'); btn.disabled = true;
-      var r = SUPMODE ? ((await GxAuth.loginSupervisor(u, p, G.supNames())) || (await GxAuth.loginMentor(u, p))) : await GxAuth.login(u, p); btn.disabled = false;
+      var pageMode = document.body.dataset.mode;
+      var r = pageMode === 'mentor' ? await GxAuth.loginMentor(u, p) : pageMode === 'supervisor' ? await GxAuth.loginSupervisor(u, p, G.supNames()) : await GxAuth.login(u, p); btn.disabled = false;
       if (!r) {
         var n = GxAuth.loginFail(), left = Math.max(0, 5 - n);
         var isSup = !SUPMODE && G.supNames().some(function (x) { return G.norm(x) === G.norm(u); });
-        var msg = isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.';
+        var msg = isSup ? 'Supervisors: please use the Supervisor Login page (link below).' : document.body.dataset.mode === 'mentor' ? 'Wrong mentor name or password. Type your name as it is in the mentor list.' : SUPMODE ? 'Wrong supervisor name or password. Type your name as it is in the team list.' : 'Wrong ID or password. Please try again.';
         if (!isSup && n >= 1 && left > 0) msg += ' (' + left + ' attempt' + (left === 1 ? '' : 's') + ' left before a short lockout)';
         showErr(msg); return;
       }

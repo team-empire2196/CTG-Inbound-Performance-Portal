@@ -10,7 +10,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('html pages and app.js agree on one version', () => {
   const versions = new Set();
-  for (const f of ['index.html', 'supervisor.html']) {
+  for (const f of ['index.html', 'supervisor.html', 'mentor.html']) {
     const html = read(f);
     const found = html.match(/\?v=([\w.-]+)/g) || [];
     assert.ok(found.length >= 12, f + ' cache-busts its assets');
@@ -41,7 +41,7 @@ test('the service worker never precaches data or config (PII policy)', () => {
 });
 
 test('CSP is declared on both pages', () => {
-  for (const f of ['index.html', 'supervisor.html']) {
+  for (const f of ['index.html', 'supervisor.html', 'mentor.html']) {
     const html = read(f);
     assert.match(html, /http-equiv="Content-Security-Policy"/, f + ' has a CSP meta tag');
     assert.match(html, /script-src 'self'/, f + ' CSP restricts scripts');
