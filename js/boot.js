@@ -68,7 +68,7 @@
         '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
     }
     // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
-    var secs = kind === 'agent' || kind === 'sup' ? 5 : (user.photo ? 4 : 3);
+    var secs = kind === 'agent' || kind === 'sup' || user.role === 'mentor' ? 5 : (user.photo ? 4 : 3);
     html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
     el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind) + (kind === 'exec' && user.photo ? ' w-photo' : ''); el.innerHTML = html; show('welcome');
     var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
