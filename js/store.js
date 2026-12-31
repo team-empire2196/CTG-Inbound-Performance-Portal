@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice', tk: 'tl_kpi_manual', dt: 'daily_tasks' };
+  var KINDS = { cb: 'callbacks', sc: 'supervisor_calls', ob: 'observations', ro: 'roster_requirements', adj: 'adjustments', ev: 'employee_voice', tk: 'tl_kpi_manual', dt: 'daily_tasks', ma: 'mentor_audits', mtgt: 'mentor_targets' };
   var me = { sup: '', key: '' }; // the logged-in supervisor (set by boot.js): name + the SUPERVISOR_KEY typed at login
   var cfg = { backendUrl: '' };
   var LS = 'gx_local_';
@@ -57,6 +57,7 @@
     if (kind === 'ro') return [d.eid, d.forDate].join('|');
     if (kind === 'tk') return [norm(d.tl), d.month].join('|');
     if (kind === 'dt') return [d.type, norm(d.name), d.date].join('|'); // one daily-task sheet per person per day
+    if (kind === 'mtgt') return [norm(d.mentor), d.month].join('|'); // one monthly target per mentor per month
     return null;
   }
 
@@ -64,7 +65,7 @@
   function who(body) { if (me.sup) { body.supKey = me.key; body.sup = me.sup; } return body; }
 
   async function add(kind, data) {
-    if (connected()) { var ab = who({ action: 'add', kind: kind, data: data }); if (kind === 'tk' && !me.sup) ab.adminKey = adminKey(); return call(ab); }
+    if (connected()) { var ab = who({ action: 'add', kind: kind, data: data }); if ((kind === 'tk' || kind === 'mtgt') && !me.sup) ab.adminKey = adminKey(); return call(ab); }
     var rows = localAll(kind), now = new Date().toISOString(), uk = upsertKey(kind, data);
     if (uk) {
       var ex = rows.filter(function (r) { return upsertKey(kind, r) === uk; })[0];
@@ -90,10 +91,20 @@
         if (kind === 'cb' || kind === 'ob' || kind === 'tk') { if (norm(r.tl) !== norm(me.sup)) return false; }
         else if (kind === 'adj') { if (norm(r.supervisor) !== norm(me.sup) && norm(r.tl) !== norm(me.sup)) return false; }
         else if (kind === 'dt') { if (norm(r.name) !== norm(me.sup)) return false; } // a TL or mentor sees only their own sheet
+        else if (kind === 'ma' || kind === 'mtgt') { if (norm(kind === 'ma' ? r.auditor : r.mentor) !== norm(me.sup)) return false; } // a mentor sees only their own audits and target
       } else if (!opts.admin && String(r.eid) !== String(opts.eid)) return false;
       return Object.keys(f).every(function (k) { return f[k] == null || f[k] === '' || String(r[k]) === String(f[k]); });
     }).map(function (r) { return (opts.sup && kind === 'sc' && norm(r.sup) !== norm(me.sup)) ? Object.assign({}, r, { number: maskNum(r.number) }) : r; });
   }
+
+  // counts only, for the mentor comparison: the Google Script returns per-mentor numbers, never other mentors' records
+  async function maStats() {
+    if (connected()) { var j = await call(who({ action: 'maStats' })); return j.stats || []; }
+    var rows = localAll('ma');
+    var today = new Date().toISOString().slice(0, 10);
+    return window.GxMAuditCore.mentorSummary(rows, today, targetsLocal());
+  }
+  function targetsLocal() { var t = {}; localAll('mtgt').forEach(function (r) { if (r.month === new Date().toISOString().slice(0, 7)) t[norm(r.mentor)] = +r.target; }); return t; }
 
   async function del(kind, id) {
     if (connected()) return call(who({ action: 'del', kind: kind, id: id, adminKey: me.sup ? '' : adminKey() }));
@@ -111,7 +122,7 @@
   }
 
   window.GxStore = {
-    KINDS: KINDS, add: add, list: list, del: del, health: health, connected: connected, url: url,
+    KINDS: KINDS, add: add, list: list, del: del, maStats: maStats, health: health, connected: connected, url: url,
     setUrl: function (u) { lsSet('gx_backend_url', (u || '').trim()); },
     adminKey: adminKey, setAdminKey: setAdminKey,
     setSupervisor: function (name, key) { me.sup = name || ''; me.key = key || ''; },
