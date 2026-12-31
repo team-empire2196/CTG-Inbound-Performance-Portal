@@ -684,12 +684,12 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 @keyframes deskBorder{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes deskIconGlow{0%,100%{box-shadow:0 6px 18px rgba(104,38,125,.45),0 0 0 4px rgba(38,194,217,.18),0 0 18px rgba(38,194,217,.35)}50%{box-shadow:0 8px 26px rgba(104,38,125,.6),0 0 0 9px rgba(38,194,217,.08),0 0 34px rgba(38,194,217,.6)}}
 @media(min-width:900px){
-  .nav{left:50%;right:auto;bottom:calc(14px + var(--safe-b));width:min(1040px,94vw);height:auto;min-height:96px;padding:12px 16px;gap:8px;border-radius:32px;transform:translateX(-50%);animation:deskGlow 3s ease-in-out infinite;overflow:visible}
+  .nav{left:50%;right:auto;bottom:calc(14px + var(--safe-b));width:min(1280px,97vw);height:auto;min-height:96px;padding:12px 16px;gap:8px;border-radius:32px;transform:translateX(-50%);animation:deskGlow 3s ease-in-out infinite;overflow:visible}
   .nav::before{content:"";position:absolute;inset:-3px;border-radius:35px;padding:3px;background:linear-gradient(90deg,#68267d,#26c2d9,#8dc63f,#8a3fa6,#68267d);background-size:300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;animation:deskBorder 6s linear infinite;pointer-events:none}
   .nav a{flex:1 1 0;gap:8px;font-size:13px;line-height:1.15;font-weight:700;padding:4px 2px;border-radius:22px;transition:background .3s,color .3s,transform .25s}
   .nav a:hover{background:rgba(125,58,148,.10);transform:translateY(-2px)}
   .nav a span{-webkit-line-clamp:2;white-space:normal;text-overflow:clip}
-  .nav a svg,.nav:has(a:nth-child(8)) a svg,.nav:has(a:nth-child(7)) a svg{width:30px;height:30px;padding:13px;animation:navBob 3.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.45s);border-width:1.5px}
+  .nav a svg,.nav:has(a:nth-child(8)) a svg,.nav:has(a:nth-child(7)) a svg{width:20px;height:20px;padding:9px;animation:navBob 3.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.45s);border-width:1.5px}
   .nav:has(a:nth-child(8)) a{font-size:12px}
   .nav a.on{color:var(--p6);background:linear-gradient(135deg,rgba(104,38,125,.14),rgba(38,194,217,.14));box-shadow:0 0 0 1px rgba(38,194,217,.35),0 0 22px rgba(38,194,217,.35)}
   :root[data-theme=dark] .nav a.on{color:var(--cy);background:linear-gradient(135deg,rgba(104,38,125,.35),rgba(38,194,217,.22))}
