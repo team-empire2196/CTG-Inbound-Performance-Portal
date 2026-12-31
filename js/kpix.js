@@ -288,7 +288,7 @@
   G.pages.tlkpi = async function (arg) {
     var role = G.user.role, tls = allTLs();
     if (role === 'supervisor') K.tl = myTl();
-    else { var want = decodeURIComponent(arg || ''); if (want === ALL) K.tl = ALL; else if (want && tls.some(function (t) { return t === want; })) K.tl = want; if (!K.tl || (K.tl !== ALL && tls.indexOf(K.tl) < 0)) K.tl = tls[0] || ''; }
+    else { var want = decodeURIComponent(arg || ''); if (want === ALL) K.tl = ALL; else if (want && tls.some(function (t) { return t === want; })) K.tl = want; else if (!want) K.tl = ALL; if (!K.tl || (K.tl !== ALL && tls.indexOf(K.tl) < 0)) K.tl = ALL; }
     await loadTk();
     var h = '<div class="page-title"><h2>Supervisor KPI</h2></div>';
     if (role === 'admin') {
@@ -363,8 +363,10 @@
     var role = G.user.role, list;
     if (role === 'admin' && !K.tlF && !K.tlFInit) { K.tlFInit = 1; K.tlF = ''; }
     list = agentChoices();
-    var want = decodeURIComponent(arg || ''); if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
-    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = role === 'agent' ? (list[0] ? list[0].eid : '') : ALL;
+    var want = decodeURIComponent(arg || '');
+    if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
+    else if (!want && role === 'admin') K.eid = ALL;
+    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = (role === 'admin') ? ALL : (list[0] ? list[0].eid : '');
     var a = G.byEid[K.eid], h = '<div class="page-title"><h2>' + (role === 'agent' ? 'My KPI' : 'Agent KPI') + '</h2></div>';
     if (role !== 'agent') {
       h += '<div class="au-filter">';
