@@ -358,7 +358,9 @@
   }
 
   /* ================= ADMIN: Mentor's Audit ================= */
-  var AD = { tab: 'det', mentor: '', q: '', agent: '', eid: '', tl: '', type: '', err: '', aFrom: '', aTo: '', iFrom: '', iTo: '', aht: '', brf: '', sort: 'auditDate', dir: -1, page: 1, open: '', dMentor: '', dFrom: '', dTo: '', threshold: 3 };
+  var AD = { tab: 'det', mentor: '', q: '', agent: '', eid: '', tl: '', type: '', err: '', aFrom: '', aTo: '', iFrom: '', iTo: '', aht: '', brf: '', sort: 'auditDate', dir: -1, page: 1, open: '', dMentor: '', dFrom: '', dTo: '', threshold: 3, revealed: {} };
+  // Customer number: masked in the table by default (last 4 digits visible); the admin clicks to reveal one record's number.
+  function maskCust(n) { var s = String(n == null ? '' : n); return s.length > 4 ? '\u2022\u2022\u2022\u2022' + s.slice(-4) : s; }
 
   function adminRows() { return S.list('ma', { admin: true }); }
   function ensureKey(fn) { return G.F.ensureKey().then(function (ok) { return ok ? fn() : null; }); }
@@ -485,7 +487,7 @@
       FIND.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') +
       th('aht', 'High AHT') + th('briefing', 'Briefing') + th('submittedAt', 'Submitted') + '</tr></thead><tbody>' +
       (pageRows.length ? pageRows.map(function (r) {
-        return '<tr><td><a href="#" data-maopen="' + esc(r.id) + '"><b>' + esc(r.id) + '</b></a></td><td>' + esc(fmtDay(r.auditDate)) + '</td><td>' + esc(fmtDay(r.interactionDate)) + '</td><td>' + esc(r.auditor) + '</td><td>' + esc(r.agent) + '</td><td>' + esc(String(r.eid)) + '</td><td class="sm">' + esc(r.tl) + '</td><td class="nowrap">' + esc(r.customer) + '</td><td class="sm">' + esc(r.topic) + '</td><td>' + (r.type === 'live' ? 'Live' : 'Random') + '</td>' +
+        return '<tr><td><a href="#" data-maopen="' + esc(r.id) + '"><b>' + esc(r.id) + '</b></a></td><td>' + esc(fmtDay(r.auditDate)) + '</td><td>' + esc(fmtDay(r.interactionDate)) + '</td><td>' + esc(r.auditor) + '</td><td>' + esc(r.agent) + '</td><td>' + esc(String(r.eid)) + '</td><td class="sm">' + esc(r.tl) + '</td><td class="nowrap">' + (AD.revealed[r.id] ? esc(r.customer) : '<span title="Masked">' + esc(maskCust(r.customer)) + '</span> <button class="btn ghost sm" data-macust="' + esc(r.id) + '">Show</button>') + '</td><td class="sm">' + esc(r.topic) + '</td><td>' + (r.type === 'live' ? 'Live' : 'Random') + '</td>' +
           FIND.map(function (f) { return '<td>' + errLabel((r.findings || {})[f.k] && r.findings[f.k].v) + '</td>'; }).join('') +
           '<td>' + ahtLabel(r) + '</td><td>' + ((r.briefing || {}).shared === 'Yes' ? chip('Shared', 'g') : (r.briefing || {}).shared === 'No' ? chip('Not shared', 'o') : '–') + '</td><td class="sm nowrap">' + esc(fmtTime(r.submittedAt)) + '</td></tr>';
       }).join('') : '<tr><td colspan="' + (10 + FIND.length + 3) + '"><span class="mut">No audits match these filters.</span></td></tr>') +
@@ -617,6 +619,7 @@
     if ((el = e.target.closest('[data-mdopen]'))) { var k = el.dataset.mdopen; MD.open = MD.open === k ? '' : k; G.renderView(); return; }
     if ((el = e.target.closest('[data-maso]'))) { var key = el.dataset.maso; if (AD.sort === key) AD.dir = -AD.dir; else { AD.sort = key; AD.dir = key === 'id' || key === 'agent' || key === 'auditor' ? 1 : -1; } G.renderView(); return; }
     if ((el = e.target.closest('[data-madpg]'))) { AD.page = Math.max(1, AD.page + (+el.dataset.madpg)); G.renderView(); return; }
+    if ((el = e.target.closest('[data-macust]'))) { var cid = el.dataset.macust; AD.revealed[cid] = !AD.revealed[cid]; G.renderView(); return; }
     if ((el = e.target.closest('[data-maopen]'))) {
       e.preventDefault();
       S.list('ma', { admin: true }).then(function (rows) {
