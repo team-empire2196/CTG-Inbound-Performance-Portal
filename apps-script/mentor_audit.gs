@@ -8,9 +8,8 @@
  *
  * How to add (additive - existing sheets, columns and kinds are not changed):
  *   1. Paste this whole file into the same Apps Script project (new file, e.g. "mentor_audit").
- *   2. In your existing doPost(e) function, at the very top after you parse the body, add:
- *        var ma = maAudit_(body);  if (ma) return maJson_(ma);
- *      (maJson_ returns the same JSON shape your other actions return: {ok:true,...} or {ok:false,error:"..."}).
+ *   2. The doPost hook is ALREADY in Code.gs (version 2.3.1): "var ma = maAudit_(req); if (ma) return maJson_(ma);".
+ *      Do not add it twice.
  *   3. Deploy > Manage deployments > Edit > Version: New version > Deploy. Keep the SAME Web app URL.
  *
  * Script properties used (already set for the portal): ADMIN_KEY, MENTOR_KEY, optional SHEET_ID.
