@@ -364,7 +364,7 @@
     if (role === 'admin' && !K.tlF && !K.tlFInit) { K.tlFInit = 1; K.tlF = ''; }
     list = agentChoices();
     var want = decodeURIComponent(arg || ''); if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
-    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = list[0] ? list[0].eid : '';
+    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = role === 'agent' ? (list[0] ? list[0].eid : '') : ALL;
     var a = G.byEid[K.eid], h = '<div class="page-title"><h2>' + (role === 'agent' ? 'My KPI' : 'Agent KPI') + '</h2></div>';
     if (role !== 'agent') {
       h += '<div class="au-filter">';
