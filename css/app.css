@@ -678,3 +678,22 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
   .ma-field input:not([type=checkbox]):not([type=radio]),.ma-field textarea{max-width:none}
 }
 @media print{.ma-filters,.ma-btns{display:none}}
+
+/* ===== v40: desktop bottom menu bigger + live glow (phones unchanged) ===== */
+@keyframes deskGlow{0%,100%{box-shadow:0 10px 36px rgba(104,38,125,.38),0 0 0 1px rgba(255,255,255,.55),0 0 24px rgba(38,194,217,.18)}50%{box-shadow:0 14px 48px rgba(104,38,125,.55),0 0 0 2px rgba(38,194,217,.45),0 0 44px rgba(38,194,217,.38)}}
+@keyframes deskBorder{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes deskIconGlow{0%,100%{box-shadow:0 6px 18px rgba(104,38,125,.45),0 0 0 4px rgba(38,194,217,.18),0 0 18px rgba(38,194,217,.35)}50%{box-shadow:0 8px 26px rgba(104,38,125,.6),0 0 0 9px rgba(38,194,217,.08),0 0 34px rgba(38,194,217,.6)}}
+@media(min-width:900px){
+  .nav{left:50%;right:auto;bottom:calc(14px + var(--safe-b));width:min(1040px,94vw);height:auto;min-height:96px;padding:12px 16px;gap:8px;border-radius:32px;transform:translateX(-50%);animation:deskGlow 3s ease-in-out infinite;overflow:visible}
+  .nav::before{content:"";position:absolute;inset:-3px;border-radius:35px;padding:3px;background:linear-gradient(90deg,#68267d,#26c2d9,#8dc63f,#8a3fa6,#68267d);background-size:300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;animation:deskBorder 6s linear infinite;pointer-events:none}
+  .nav a{flex:1 1 0;gap:8px;font-size:13px;line-height:1.15;font-weight:700;padding:4px 2px;border-radius:22px;transition:background .3s,color .3s,transform .25s}
+  .nav a:hover{background:rgba(125,58,148,.10);transform:translateY(-2px)}
+  .nav a span{-webkit-line-clamp:2;white-space:normal;text-overflow:clip}
+  .nav a svg,.nav:has(a:nth-child(8)) a svg,.nav:has(a:nth-child(7)) a svg{width:30px;height:30px;padding:13px;animation:navBob 3.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.45s);border-width:1.5px}
+  .nav:has(a:nth-child(8)) a{font-size:12px}
+  .nav a.on{color:var(--p6);background:linear-gradient(135deg,rgba(104,38,125,.14),rgba(38,194,217,.14));box-shadow:0 0 0 1px rgba(38,194,217,.35),0 0 22px rgba(38,194,217,.35)}
+  :root[data-theme=dark] .nav a.on{color:var(--cy);background:linear-gradient(135deg,rgba(104,38,125,.35),rgba(38,194,217,.22))}
+  .nav a.on svg{transform:translateY(-3px) scale(1.08);animation:deskIconGlow 2.2s ease-in-out infinite;stroke:#fff;background:radial-gradient(circle at 30% 25%,var(--cy),var(--p6) 75%)}
+  .nav a.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:navSweep 2.8s ease-in-out infinite;pointer-events:none;border-radius:22px}
+}
+@media(min-width:900px) and (prefers-reduced-motion:reduce){.nav,.nav::before,.nav a.on svg{animation:none!important}}
