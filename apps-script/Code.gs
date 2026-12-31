@@ -76,7 +76,7 @@ var EV_AREAS = ['Team Leader', 'Quality Assurance', 'Training', 'RTM'];
 var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh',
   'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
 // The six mentors allowed to use the Mentor Task sheet (names are compared ignoring case and extra spaces)
-var MENTORS = ['Md. Rahat Khan', 'Nusrat Jahan Chayon', 'Habibur Rahaman Alve', 'Mahabub Talukder Rimon', 'Md. Kamrul Hasan Rajon', 'Farjana Akter Nela'];
+var MENTORS = ['Md.Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Md. Kamrul Hasan Rajon', 'Habibur Rahaman Alve', 'Mahbub Talukder Rimon'];
 
 // Kind configuration. "columns" is the exact header row of the sheet tab.
 // New columns are always appended at the END so older sheets keep their data in the right place.

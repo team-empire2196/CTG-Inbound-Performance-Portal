@@ -16,7 +16,7 @@
  * The mentor list MUST match MENTORS in js/auth.js.
  */
 
-var MA_MENTORS = ['Md. Rahat Khan', 'Nusrat Jahan Chayon', 'Habibur Rahaman Alve', 'Mahabub Talukder Rimon', 'Md. Kamrul Hasan Rajon', 'Farjana Akter Nela'];
+var MA_MENTORS = ['Md.Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Md. Kamrul Hasan Rajon', 'Habibur Rahaman Alve', 'Mahbub Talukder Rimon'];
 var MA_SHEETS = { ma: 'mentor_audits', mtgt: 'mentor_targets' };
 var MA_HEAD = { ma: ['id', 'createdAt', 'auditDate', 'interactionDate', 'auditor', 'eid', 'type', 'customer', 'json'],
                 mtgt: ['id', 'createdAt', 'updatedAt', 'mentor', 'month', 'target', 'setBy', 'json'] };
