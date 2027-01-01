@@ -201,15 +201,18 @@
       '<p class="sm mut">Last saved: ' + hm(d.updatedAt) + (d.submittedAt ? ' · submitted ' + hm(d.submittedAt) : '') + '</p>';
   }
   G.pages.dtask = async function (arg) {
-    if (arg === 'tl' || arg === 'mt') ADM.tab = arg;
+    // two supervisors: view only, Mentor tab only (server returns mentor sheets only for them)
+    var viewer = !!(G.isMentorViewer && G.isMentorViewer());
+    if (!viewer && (!G.user || G.user.role !== 'admin')) return '<div class="empty card">Only the admin can open the Mentor Daily Task page.</div>';
+    if (viewer) ADM.tab = 'mt'; else if (arg === 'tl' || arg === 'mt') ADM.tab = arg;
     if (!ADM.date) ADM.date = today();
     var tab = ADM.tab, type = tab === 'mt' ? 'mentor' : 'tl';
     var h = '<div class="page-title"><h2>Daily Task</h2><span class="chip p">' + (tab === 'mt' ? 'Mentor Task' : 'Team Leader Task') + '</span></div>';
-    h += '<div class="dt-tabs"><button class="btn sm' + (tab === 'tl' ? '' : ' ghost') + '" data-dttab="tl">Team Leader Task</button> <button class="btn sm' + (tab === 'mt' ? '' : ' ghost') + '" data-dttab="mt">Mentor Task</button></div>';
+    h += '<div class="dt-tabs">' + (viewer ? '' : '<button class="btn sm' + (tab === 'tl' ? '' : ' ghost') + '" data-dttab="tl">Team Leader Task</button> ') + '<button class="btn sm' + (tab === 'mt' ? '' : ' ghost') + '" data-dttab="mt">Mentor Task</button></div>';
     h += '<div class="au-filter"><input type="date" id="dtDate" value="' + esc(ADM.date) + '"></div>';
-    if (!(await G.F.ensureKey())) return h + '<div class="banner">Admin key needed to read the daily tasks.</div>';
+    if (!viewer && !(await G.F.ensureKey())) return h + '<div class="banner">Admin key needed to read the daily tasks.</div>';
     var rows;
-    try { rows = await S.list('dt', { admin: true, filters: { date: ADM.date } }); } catch (e) { return h + '<div class="banner bad">' + esc(e.message) + '</div>'; }
+    try { rows = await S.list('dt', viewer ? { sup: true, filters: { date: ADM.date } } : { admin: true, filters: { date: ADM.date } }); } catch (e) { return h + '<div class="banner bad">' + esc(e.message) + '</div>'; }
     var docs = {}; rows.forEach(function (r) { if (r.type === type) docs[norm(r.name)] = normalize(r); });
     var names = tab === 'mt' ? A.MENTORS.slice() : G.supNames().filter(function (n) { return G.teamOf(n).length; });
     var list = names.map(function (n) { return { name: n, d: docs[norm(n)] || null }; });

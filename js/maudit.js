@@ -362,7 +362,9 @@
   // Customer number: masked in the table by default (last 4 digits visible); the admin clicks to reveal one record's number.
   function maskCust(n) { var s = String(n == null ? '' : n); return s.length > 4 ? '\u2022\u2022\u2022\u2022' + s.slice(-4) : s; }
 
-  function adminRows() { return S.list('ma', { admin: true }); }
+  // admin reads with the admin key; the two view-only supervisors read with their own name + key (server enforces)
+  function readAs(kind) { return (G.isMentorViewer && G.isMentorViewer()) ? S.list(kind, { sup: true }) : S.list(kind, { admin: true }); }
+  function adminRows() { return readAs('ma'); }
   function ensureKey(fn) { return G.F.ensureKey().then(function (ok) { return ok ? fn() : null; }); }
 
   function filterAudits(rows) {
@@ -593,25 +595,61 @@
   function targetsOf(targets, mon) { var o = {}; Object.keys(targets).forEach(function (k) { var p = k.split('|'); if (p[1] === mon) o[p[0]] = targets[k]; }); return o; }
 
   G.pages.maudit = async function (arg) {
-    if (!G.user || G.user.role !== 'admin') return '<div class="empty card">Only the admin can open Mentor\'s Audit.</div>';
+    var viewer = !!(G.isMentorViewer && G.isMentorViewer()); // two supervisors: view only
+    document.body.classList.toggle('ma-viewer', viewer);
+    if (!viewer && (!G.user || G.user.role !== 'admin')) return '<div class="empty card">Only the admin can open Mentor\'s Audit.</div>';
     if (arg === 'dash' || arg === 'det') AD.tab = arg;
     var h = '<div class="page-title"><h2>Mentor\'s Audit</h2><span class="chip p">' + (AD.tab === 'dash' ? 'Overall Audit Dashboard' : 'Audit Details') + '</span></div>';
     h += '<div class="dt-tabs"><button class="btn sm' + (AD.tab === 'det' ? '' : ' ghost') + '" data-madtab="det">Audit Details</button> <button class="btn sm' + (AD.tab === 'dash' ? '' : ' ghost') + '" data-madtab="dash">Overall Audit Dashboard</button></div>';
-    var ok = await G.F.ensureKey();
+    var ok = viewer || await G.F.ensureKey();
     if (!ok) return h + '<div class="banner">Admin key needed to read the mentor audits.</div>';
     var rows, targets = {};
     try { rows = await adminRows(); } catch (e) { return h + banner('bad', errTxt(e)); }
-    try { (await S.list('mtgt', { admin: true })).forEach(function (r) { targets[norm(r.mentor) + '|' + r.month] = +r.target; }); } catch (e) { h += banner('', 'Targets could not be loaded: ' + errTxt(e)); }
+    try { (await readAs('mtgt')).forEach(function (r) { targets[norm(r.mentor) + '|' + r.month] = +r.target; }); } catch (e) { h += banner('', 'Targets could not be loaded: ' + errTxt(e)); }
     if (AD.tab === 'dash') return h + overallTab(rows, targets);
     var d = detailsTab(rows);
     return h + d.html;
   };
+
+  /* ================= MENTOR: My Audit (details for agent briefing) ================= */
+  var MYA = { reveal: {} };
+  function myMask(n) { var s = String(n == null ? '' : n); return s.length > 4 ? '\u2022\u2022\u2022\u2022' + s.slice(-4) : s; }
+  G.pages.myaudit = async function () {
+    if (!G.user || G.user.role !== 'mentor') return '<div class="empty card">This page is not for your login.</div>';
+    var rows;
+    try { rows = await S.list('ma', { sup: true }); } catch (e) { return banner('bad', 'Could not load your audits: ' + errTxt(e)); }
+    var me = norm(G.user.name);
+    rows = rows.filter(function (r) { return norm(r.auditor) === me; }).sort(function (a, b) {
+      return String(b.interactionDate || '').localeCompare(String(a.interactionDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    var h = '<div class="page-title"><h2>My Audit</h2><span class="chip p">' + esc(G.user.name) + '</span><span class="chip c">' + rows.length + ' audits</span></div>';
+    h += '<p class="sm mut">Use these details to brief each agent. Only findings marked Yes need action. The Customer Number is hidden; tap Show to see it.</p>';
+    if (!rows.length) return h + '<div class="empty card">No audits yet.</div>';
+    rows.slice(0, 200).forEach(function (r) { h += myAuditCard(r); });
+    return h;
+  };
+  function myAuditCard(r) {
+    var f = r.findings || {}, cid = String(r.id || ''), shown = !!MYA.reveal[cid];
+    var errs = FIND.filter(function (x) { return f[x.k] && f[x.k].v === 'Yes'; });
+    var list = errs.length ? errs.map(function (x) { return '<li><b>' + esc(x.label) + '</b>' + (f[x.k].r ? ': ' + esc(f[x.k].r) : '') + '</li>'; }).join('') : '<li class="mut">No errors found</li>';
+    var brf = r.briefing || {};
+    var brfTxt = brf.shared === 'No' ? '<b style="color:' + COL.r + '">Not shared</b>' + (brf.r ? ' · ' + esc(brf.r) : '') : (brf.shared === 'Yes' ? 'Shared' : '–');
+    var ah = r.aht || {};
+    var aht = (r.type === 'live' && ah.v === 'Yes') ? '<div class="sm">High AHT: ' + esc((ah.reasons || []).map(reasonLabel).join(', ') || '–') + (ah.others ? ' · ' + esc(ah.others) : '') + '</div>' : '';
+    return '<div class="card ma-brief"><div class="ma-brief-h"><b>' + esc(r.agent || '–') + '</b> <span class="sm mut">' + esc(r.eid || '') + ' · TL ' + esc(r.tl || '–') + '</span></div>' +
+      '<div class="sm mut">' + esc(r.topic || '–') + ' · ' + (r.type === 'live' ? 'Live call' : 'Random call') + '</div>' +
+      '<div class="sm">Interaction ' + esc(fmtDay(r.interactionDate)) + ' · Audited ' + esc(fmtDay(r.auditDate)) + ' · Customer ' + (r.customer ? (shown ? esc(r.customer) : esc(myMask(r.customer))) : '–') +
+      (r.customer ? ' <button class="btn sm ghost" data-mycust="' + esc(cid) + '">' + (shown ? 'Hide' : 'Show') + '</button>' : '') + '</div>' +
+      '<ul class="ma-brief-l">' + list + '</ul><div class="sm">Briefing: ' + brfTxt + '</div>' + aht +
+      '<div class="sm mut">Audit ID ' + esc(cid) + '</div></div>';
+  }
 
   /* ---- admin events ---- */
   function parseThreshold(v) { var n = parseInt(v, 10); return isNaN(n) ? 3 : Math.max(2, Math.min(20, n)); }
   document.addEventListener('click', function (e) {
     var el;
     if ((el = e.target.closest('[data-madtab]'))) { location.hash = '#/maudit/' + el.dataset.madtab; return; }
+    if ((el = e.target.closest('[data-mycust]'))) { var mk = el.dataset.mycust; MYA.reveal[mk] = !MYA.reveal[mk]; G.renderView(); return; }
     if ((el = e.target.closest('[data-mdf]'))) {
       MD.preset = el.dataset.mdf; if (MD.preset !== 'custom') { MD.from = ''; MD.to = ''; } G.renderView(); return;
     }
@@ -622,7 +660,7 @@
     if ((el = e.target.closest('[data-macust]'))) { var cid = el.dataset.macust; AD.revealed[cid] = !AD.revealed[cid]; G.renderView(); return; }
     if ((el = e.target.closest('[data-maopen]'))) {
       e.preventDefault();
-      S.list('ma', { admin: true }).then(function (rows) {
+      readAs('ma').then(function (rows) {
         var r = rows.filter(function (x) { return x.id === el.dataset.maopen; })[0];
         if (!r) return toast('Audit not found', 'err');
         G.modal(auditDetail(r), 'ma-modal');
@@ -633,7 +671,7 @@
       var act = el.dataset.madact;
       if (act === 'reset') { AD.mentor = AD.q = AD.agent = AD.eid = AD.tl = AD.type = AD.err = AD.aFrom = AD.aTo = AD.iFrom = AD.iTo = AD.aht = AD.brf = ''; AD.page = 1; G.renderView(); return; }
       if (act === 'csv' || act === 'xls' || act === 'print') {
-        S.list('ma', { admin: true }).then(function (rows) {
+        readAs('ma').then(function (rows) {
           var list = sortRows(filterAudits(rows));
           if (!list.length) return toast('Nothing to export for these filters', 'err');
           if (act === 'print') return printReport(list);
