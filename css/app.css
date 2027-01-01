@@ -711,3 +711,10 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 .sx-list li:hover,.sx-list li.on{background:rgba(125,58,148,.14)}
 .sx-list .sx-none{cursor:default;opacity:.7;font-size:13px}
 select[data-sx-on]{display:none!important}
+
+/* v54: view-only Mentor's Audit for two supervisors (no target editing) + mentor "My Audit" briefing cards */
+body.ma-viewer .ma-tgt{display:none!important}
+.ma-brief{margin:10px 0}
+.ma-brief-h{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:4px}
+.ma-brief-l{margin:6px 0 8px 18px;padding:0}
+.ma-brief-l li{margin:3px 0;line-height:1.35}
