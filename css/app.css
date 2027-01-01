@@ -697,3 +697,17 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
   .nav a.on::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:navSweep 2.8s ease-in-out infinite;pointer-events:none;border-radius:22px}
 }
 @media(min-width:900px) and (prefers-reduced-motion:reduce){.nav,.nav::before,.nav a.on svg{animation:none!important}}
+
+/* v52: searchable dropdowns (admin + supervisor). Native select stays hidden, the search box replaces it. */
+.sx{position:relative;flex:1 1 150px;min-width:0;display:block}
+.sx input[type=search]{width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;min-height:38px;outline:none}
+.sx input[type=search]:focus{border-color:var(--p5);box-shadow:0 0 0 3px rgba(125,58,148,.18)}
+.hd .sx input[type=search]{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:9px;min-height:36px;font-size:13.5px}
+.hd .sx input[type=search]::placeholder{color:rgba(255,255,255,.75)}
+.hd .sx-list{color:var(--ink)}
+.sx-list{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:300px;overflow-y:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);z-index:80;display:none}
+.sx-list.open{display:block}
+.sx-list li{padding:9px 10px;border-radius:7px;cursor:pointer;font-size:14px;line-height:1.3}
+.sx-list li:hover,.sx-list li.on{background:rgba(125,58,148,.14)}
+.sx-list .sx-none{cursor:default;opacity:.7;font-size:13px}
+select[data-sx-on]{display:none!important}

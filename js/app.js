@@ -131,7 +131,7 @@
   function isOjt(a) { return /ojt/i.test(a.section || ''); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   // the floor supervisors (= team leaders) of this site; the portal also adds every TL found in the data
-  var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
+  var SUPERVISORS = ['Md Ariful Mowla Neloy', 'Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
   function supNames() { var seen = {}, out = []; SUPERVISORS.concat(G.db ? G.db.agents.map(function (a) { return a.tl; }) : []).forEach(function (n) { var k = norm(n); if (k && !seen[k]) { seen[k] = 1; out.push(n); } }); return out.sort(); }
   function tlList(proc) { var m = {}; agentsFor(proc).forEach(function (a) { if (a.tl) m[a.tl] = (m[a.tl] || 0) + 1; }); return Object.keys(m).sort().map(function (t) { return { tl: t, n: m[t] }; }); }
   function teamOf(name) { return G.db.agents.filter(function (a) { return norm(a.tl) === norm(name); }); }
@@ -775,8 +775,118 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v49';
+  G.VERSION = 'v52';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
+})();
+
+/* ---------- v52: searchable dropdowns (admin + supervisor) ----------
+ * Every long dropdown (Team Leader, Agent, team member, KPI agent, etc.) gets a search box above it.
+ * Type part of a name or an Employee ID (or any text in the option) to filter; pick a row to set the
+ * original <select>, which keeps its own change handler. Native select stays in the DOM (hidden). */
+(function () {
+  'use strict';
+  var ALWAYS = { selTL: 1, selAgent: 1 };   // admin header boxes
+  var MIN_OPTS = 8;                          // other selects need at least this many options
+  var MAX_SHOWN = 80;
+  function roleOK() { var u = window.GX && GX.user; return !!(u && (u.role === 'admin' || u.role === 'supervisor')); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function eligible(sel) {
+    if (sel.hasAttribute('data-sx-on') || sel.multiple || sel.hasAttribute('data-nosearch')) return false;
+    if (sel.id === 'selMonth' || sel.closest('form,td,th')) return false;
+    if (ALWAYS[sel.id]) return true;
+    return sel.options.length >= MIN_OPTS;
+  }
+  function selText(sel) { var o = sel.options[sel.selectedIndex]; return o && o.value !== '' ? o.text : ''; }
+
+  function enhance(sel) {
+    var wrap = document.createElement('div'); wrap.className = 'sx';
+    var label = sel.getAttribute('aria-label') || 'list';
+    var input = document.createElement('input');
+    input.type = 'search'; input.autocomplete = 'off'; input.spellcheck = false;
+    input.placeholder = 'Search ' + label.toLowerCase() + ' (name or ID)…';
+    input.setAttribute('aria-label', 'Search ' + label);
+    var ul = document.createElement('ul'); ul.className = 'sx-list'; ul.setAttribute('role', 'listbox');
+    wrap.appendChild(input); wrap.appendChild(ul);
+    sel.parentNode.insertBefore(wrap, sel);
+    sel.setAttribute('data-sx-on', '1');
+    sel._sx = { input: input, ul: ul, wrap: wrap, act: -1, idx: [] };
+
+    function close() { ul.classList.remove('open'); sel._sx.act = -1; }
+    function render(q) {
+      var qq = norm(q), html = '', n = 0, idx = [];
+      for (var i = 0; i < sel.options.length; i++) {
+        var o = sel.options[i];
+        if (o.value === '') continue;
+        if (qq && norm(o.text + ' ' + o.value).indexOf(qq) < 0) continue;
+        if (n >= MAX_SHOWN) break;
+        idx.push(i);
+        html += '<li role="option" data-i="' + idx.length + '">' + esc(o.text) + '</li>';
+        n++;
+      }
+      sel._sx.idx = idx;
+      ul.innerHTML = html || '<li class="sx-none">No match</li>';
+      sel._sx.act = -1;
+      ul.classList.add('open');
+    }
+    function pick(k) {
+      var i = sel._sx.idx[k];
+      if (i == null) return;
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      close();
+      input.value = selText(sel);
+      input.blur();
+    }
+    function mark(k) {
+      var lis = ul.querySelectorAll('li[data-i]');
+      for (var j = 0; j < lis.length; j++) lis[j].classList.toggle('on', j === k);
+      if (lis[k] && lis[k].scrollIntoView) lis[k].scrollIntoView({ block: 'nearest' });
+      sel._sx.act = k;
+    }
+    input.addEventListener('focus', function () { input.select(); render(''); });
+    input.addEventListener('input', function () { render(input.value); });
+    input.addEventListener('blur', function () { setTimeout(function () { close(); input.value = selText(sel); }, 150); });
+    input.addEventListener('keydown', function (e) {
+      var n = sel._sx.idx.length, a = sel._sx.act;
+      if (e.key === 'ArrowDown') { e.preventDefault(); mark(n ? (a + 1) % n : -1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(n ? (a <= 0 ? n - 1 : a - 1) : -1); }
+      else if (e.key === 'Enter') { e.preventDefault(); pick(a >= 0 ? a : 0); }
+      else if (e.key === 'Escape') { close(); input.value = selText(sel); input.blur(); }
+    });
+    ul.addEventListener('mousedown', function (e) {
+      var li = e.target.closest('li[data-i]'); if (!li) return;
+      e.preventDefault(); pick(+li.getAttribute('data-i') - 1);
+    });
+  }
+
+  function refresh() {
+    var sels = document.querySelectorAll('select[data-sx-on]');
+    for (var i = 0; i < sels.length; i++) {
+      var s = sels[i], x = s._sx;
+      if (!x || !x.wrap.parentNode) continue;
+      if (document.activeElement !== x.input) x.input.value = selText(s);
+    }
+  }
+  function scan() {
+    if (!roleOK()) return;
+    var all = document.querySelectorAll('select');
+    for (var i = 0; i < all.length; i++) if (eligible(all[i])) enhance(all[i]);
+    refresh();
+  }
+
+  var pending = false;
+  function queue() {
+    if (pending) return;
+    pending = true;
+    (window.requestAnimationFrame || setTimeout)(function () { pending = false; scan(); });
+  }
+  function start() {
+    queue();
+    if (window.MutationObserver) new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('change', queue, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
