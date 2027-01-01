@@ -68,12 +68,12 @@ var ADJ_TYPES = ['Only Login Adjustment', 'Only Logout Adjustment', 'Only Lag Ad
   'Login Adherence + Lag Adjustment', 'Logout Adjustment + Lag Adjustment'];
 var LOGIN_TYPES = ['Only Login Adjustment', 'Login Adherence + Lag Adjustment'];
 var LOGOUT_TYPES = ['Only Logout Adjustment', 'Logout Adjustment + Lag Adjustment'];
-var EV_SUPERVISORS = ['Mohammad Sabbir Hossain', 'Md Zahidul Islam Siam', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy',
-  'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Islam Niloy', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Faria Sharmin Etu'];
+var EV_SUPERVISORS = ['Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy',
+  'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Mowla Neloy', 'Sattazit Gosh', 'Shajjadul Rhythm'];
 var EV_YNM = ['Yes', 'No', 'Maybe'];
 var EV_SEVERITY = ['Low (general suggestion or feedback)', 'Medium (requires attention)', 'High (requires prompt intervention)', 'Critical (immediate attention required)'];
 var EV_AREAS = ['Team Leader', 'Quality Assurance', 'Training', 'RTM'];
-var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh',
+var SUPERVISORS = ['Md Ariful Mowla Neloy', 'Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh',
   'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
 // The six mentors allowed to use the Mentor Task sheet (names are compared ignoring case and extra spaces)
 var MENTORS = ['Md.Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Md. Kamrul Hasan Rajon', 'Habibur Rahaman Alve', 'Mahbub Talukder Rimon'];

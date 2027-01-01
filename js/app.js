@@ -131,7 +131,7 @@
   function isOjt(a) { return /ojt/i.test(a.section || ''); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   // the floor supervisors (= team leaders) of this site; the portal also adds every TL found in the data
-  var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
+  var SUPERVISORS = ['Md Ariful Mowla Neloy', 'Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
   function supNames() { var seen = {}, out = []; SUPERVISORS.concat(G.db ? G.db.agents.map(function (a) { return a.tl; }) : []).forEach(function (n) { var k = norm(n); if (k && !seen[k]) { seen[k] = 1; out.push(n); } }); return out.sort(); }
   function tlList(proc) { var m = {}; agentsFor(proc).forEach(function (a) { if (a.tl) m[a.tl] = (m[a.tl] || 0) + 1; }); return Object.keys(m).sort().map(function (t) { return { tl: t, n: m[t] }; }); }
   function teamOf(name) { return G.db.agents.filter(function (a) { return norm(a.tl) === norm(name); }); }
@@ -775,7 +775,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v49';
+  G.VERSION = 'v51';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
