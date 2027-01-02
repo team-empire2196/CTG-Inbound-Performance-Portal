@@ -25,16 +25,25 @@
   function procOf(L) { var m = {}; L.forEach(function (a) { m[a.process] = (m[a.process] || 0) + 1; }); return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0] || 'Mass'; }
   function pv(a, k) { return a.p && a.p[k] && a.p[k].v != null && isFinite(a.p[k].v) ? a.p[k].v : null; }
   // values calculated from the raw-sheet data (agent-wise value, then the average of the team)
+  // Supervisor KPI qualification: at least 15 duty (roster) days AND fewer than 2 absent days in the month
+  function qualifiedAgent(a) {
+    var duty = a.roster != null ? +a.roster : (a.dk || []).length;
+    var absent = a.absent != null ? +a.absent : (a.dk || []).filter(function (x) { return x && x[1] === 'A'; }).length;
+    return duty >= 15 && absent < 2;
+  }
   function tlAuto(tl) {
     var L = teamOf(tl), proc = procOf(L), meta = (G.db.processes[proc] || {}).meta || {};
-    var ac = L.filter(function (a) { return a.final != null && CATS_AC.indexOf(a.cat) >= 0; }).length;
+    // A+ to C % is calculated only on QUALIFIED agents: an agent is not qualified if the duty (roster) days are
+    // below 15 or the absent days are 2 or more. Not-qualified agents are left out of both the count and the base.
+    var Q = L.filter(qualifiedAgent), nq = L.length - Q.length;
+    var ac = Q.filter(function (a) { return a.final != null && CATS_AC.indexOf(a.cat) >= 0; }).length;
     function pm(k, mul) { var xs = L.map(function (a) { var v = pv(a, k); return v == null ? null : v * mul; }); return { v: mean(xs), n: xs.filter(function (x) { return x != null; }).length }; }
     var sh = L.map(function (a) { var o = a.ort || {}; return o.pl == null && o.un == null ? null : ((o.pl || 0) + (o.un || 0)) * 100; });
     var TO = (G.db.tlOrt || {})[tl] || null;
     var sup = (meta.supSd || []).filter(function (x) { return norm(x.tl) === norm(tl) && /^valid$/i.test(x.v); });
     return {
       proc: proc, L: L, N: L.length, sup: sup,
-      act: { v: L.length ? ac / L.length * 100 : null, n: L.length, note: ac + ' of ' + L.length + ' agents are in A+ to C' },
+      act: { v: Q.length ? ac / Q.length * 100 : null, n: Q.length, note: ac + ' of ' + Q.length + ' qualified agents are in A+ to C' + (nq ? ' · ' + nq + ' not qualified (under 15 duty days or 2+ absent) left out' : '') },
       csat: pm('csat', 100), fcr: pm('fcr', 100), aht: pm('aht', 1), adh: TO && TO.adh != null ? { v: TO.adh * 100, n: L.length, note: 'from the ORT report (TL wise)' } : pm('adh', 100), ce: pm('ce', 100), dkb: pm('dkb', 100),
       shr: TO && TO.pl != null ? { v: ((TO.pl || 0) + (TO.un || 0)) * 100, n: L.length, note: 'from the ORT report (TL wise)' } : { v: mean(sh), n: sh.filter(function (x) { return x != null; }).length },
       supc: { v: sup.length, n: 1 }
