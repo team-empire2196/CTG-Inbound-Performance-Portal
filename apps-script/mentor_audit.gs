@@ -43,6 +43,18 @@ function maMentor_(body) {
   for (var i = 0; i < MA_MENTORS.length; i++) if (maNorm_(MA_MENTORS[i]) === maNorm_(name)) return MA_MENTORS[i];
   return '';
 }
+// Supervisors who may READ all mentor Daily Task sheets and all mentor audits (view only, like the admin).
+// They sign in as supervisors (name + SUPERVISOR_KEY). They can never add, change or delete audits or targets.
+var MA_VIEWERS = ['Sattazit Gosh', 'Shajjadul Rhythm'];
+function maViewerName_(name) {
+  var n = maNorm_(name);
+  for (var i = 0; i < MA_VIEWERS.length; i++) if (maNorm_(MA_VIEWERS[i]) === n) return true;
+  return false;
+}
+function maIsViewer_(body) {
+  var k = maProp_('SUPERVISOR_KEY');
+  return !!k && String(body.supKey || '') === k && maViewerName_(body.sup);
+}
 function maMonth_(day) { return String(day || '').slice(0, 7); }
 
 /* returns an object to send back, or null if the action is not a mentor-audit action */
@@ -53,20 +65,21 @@ function maAudit_(body) {
   if (a === 'list' && body.kind !== 'ma' && body.kind !== 'mtgt') return null;
   if (a === 'maStats') return maStats_(body);
   if (a === 'del') return null; // deletes stay on the existing handler (admin only)
-  var admin = maIsAdmin_(body), me = admin ? '' : maMentor_(body);
-  if (!admin && !me) return { ok: false, error: 'Wrong key or name - access denied' };
+  var admin = maIsAdmin_(body), viewer = !admin && maIsViewer_(body), me = (admin || viewer) ? '' : maMentor_(body);
+  if (!admin && !viewer && !me) return { ok: false, error: 'Wrong key or name - access denied' };
 
   if (a === 'list') {
-    var rows = maRows_(body.kind);
+    var rows = maRows_(body.kind), reader = admin || viewer;
     if (body.kind === 'ma') {
-      if (!admin) rows = rows.filter(function (r) { return maNorm_(r.auditor) === maNorm_(me); });
-    } else if (!admin) rows = rows.filter(function (r) { return maNorm_(r.mentor) === maNorm_(me); });
+      if (!reader) rows = rows.filter(function (r) { return maNorm_(r.auditor) === maNorm_(me); });
+    } else if (!reader) rows = rows.filter(function (r) { return maNorm_(r.mentor) === maNorm_(me); });
     var f = body.filters || {};
     if (f.eid) rows = rows.filter(function (r) { return String(r.eid) === String(f.eid); });
     return { ok: true, rows: rows };
   }
 
-  // add
+  // add (viewers are read-only)
+  if (viewer) return { ok: false, error: 'View only: this login cannot add or change audits or targets' };
   if (body.kind === 'ma') {
     if (admin) return { ok: false, error: 'Admin cannot submit audits; mentors submit them' };
     var d = body.data || {};

@@ -5,7 +5,7 @@
   'use strict';
   var G = window.GX, S = window.GxStore, esc = G.esc, $ = G.$, toast = G.toast, F = G.F;
   function formUrl() { return (G.cfg && G.cfg.voiceFormUrl) || 'https://forms.gle/2TCAytryY2np4Bv48'; }
-  var SUPS = ['Mohammad Sabbir Hossain', 'Md Zahidul Islam Siam', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy', 'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Islam Niloy', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Faria Sharmin Etu'];
+  var SUPS = ['Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy', 'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Mowla Neloy', 'Sattazit Gosh', 'Shajjadul Rhythm'];
   var SEV = [['Low (general suggestion or feedback)', 'Low', 'g'], ['Medium (requires attention)', 'Medium', 'y'], ['High (requires prompt intervention)', 'High', 'o'], ['Critical (immediate attention required)', 'Critical', 'r']];
   var AREAS = ['Team Leader', 'Quality Assurance', 'Training', 'RTM'];
   var tab = 'form', sevFilter = '', rows = null, done = false, err = '';

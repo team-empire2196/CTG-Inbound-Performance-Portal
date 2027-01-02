@@ -68,12 +68,12 @@ var ADJ_TYPES = ['Only Login Adjustment', 'Only Logout Adjustment', 'Only Lag Ad
   'Login Adherence + Lag Adjustment', 'Logout Adjustment + Lag Adjustment'];
 var LOGIN_TYPES = ['Only Login Adjustment', 'Login Adherence + Lag Adjustment'];
 var LOGOUT_TYPES = ['Only Logout Adjustment', 'Logout Adjustment + Lag Adjustment'];
-var EV_SUPERVISORS = ['Mohammad Sabbir Hossain', 'Md Zahidul Islam Siam', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy',
-  'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Islam Niloy', 'Sattazit Gosh', 'Shajjadul Rhythm', 'Faria Sharmin Etu'];
+var EV_SUPERVISORS = ['Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Sanjida Islam Tinny', 'Fahad Hridoy',
+  'Nusrat Jahan Tamanna', 'Antar Das', 'Md Ariful Mowla Neloy', 'Sattazit Gosh', 'Shajjadul Rhythm'];
 var EV_YNM = ['Yes', 'No', 'Maybe'];
 var EV_SEVERITY = ['Low (general suggestion or feedback)', 'Medium (requires attention)', 'High (requires prompt intervention)', 'Critical (immediate attention required)'];
 var EV_AREAS = ['Team Leader', 'Quality Assurance', 'Training', 'RTM'];
-var SUPERVISORS = ['Md Ariful Islam Niloy', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh',
+var SUPERVISORS = ['Md Ariful Mowla Neloy', 'Mohammad Sabbir Hossain', 'Mohammad Imam Hossain', 'Nusrat Jahan Tamanna', 'Sattazit Gosh',
   'Shajjadul Rhythm', 'Fahad Hridoy', 'Sanjida Islam Tinny', 'Antar Das'];
 // The six mentors allowed to use the Mentor Task sheet (names are compared ignoring case and extra spaces)
 var MENTORS = ['Md.Rahat Khan', 'Farjana Akter Nela', 'Nusrat Jahan Chayon', 'Md. Kamrul Hasan Rajon', 'Habibur Rahaman Alve', 'Mahbub Talukder Rimon'];
@@ -175,6 +175,9 @@ function doPost(e) {
     // Mentor Audit (mentor_audit.gs). Returns null for every non-mentor-audit request, so the existing kinds are unaffected.
     var ma = maAudit_(req);
     if (ma) return maJson_(ma);
+    // Password actions (passwords.gs). Returns null for every non-pwd_ request.
+    var pw = pwdRoute_(req);
+    if (pw) return out_(pw);
     result = handle_(req);
   } catch (err2) {
     result = fail_('Server error: ' + (err2 && err2.message ? err2.message : String(err2)));
@@ -453,12 +456,15 @@ function dtList_(req, who, cfg) {
   var type = clean_(f.type);
   var mineType = who.role === 'mentor' ? 'mentor' : 'tl';
   var me = norm_(who.name);
+  // MA_VIEWERS (mentor_audit.gs): these supervisors may read every MENTOR sheet, view only
+  var viewer = who.role === 'tl' && maViewerName_(who.name);
   var sh = getSheet_(cfg);
   var all = readRows_(sh, cfg);
   var rows = [];
   for (var i = 0; i < all.length; i++) {
     var o = all[i].obj;
-    if (who.role !== 'admin' && (o.type !== mineType || norm_(o.name) !== me)) continue;
+    if (viewer && o.type === 'mentor') { /* read-only view of mentor sheets */ }
+    else if (who.role !== 'admin' && (o.type !== mineType || norm_(o.name) !== me)) continue;
     if (date && String(o.date) !== date) continue;
     if (type && String(o.type) !== type) continue;
     rows.push(dtOut_(o));

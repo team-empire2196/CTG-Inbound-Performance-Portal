@@ -25,16 +25,25 @@
   function procOf(L) { var m = {}; L.forEach(function (a) { m[a.process] = (m[a.process] || 0) + 1; }); return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0] || 'Mass'; }
   function pv(a, k) { return a.p && a.p[k] && a.p[k].v != null && isFinite(a.p[k].v) ? a.p[k].v : null; }
   // values calculated from the raw-sheet data (agent-wise value, then the average of the team)
+  // Supervisor KPI qualification: an agent is NOT qualified when the absent days are 2 or more.
+  // Only the TL KPI A+ to C % uses this rule; Agent KPI and the other A–C views are unchanged.
+  function qualifiedAgent(a) {
+    var absent = a.absent != null ? +a.absent : (a.dk || []).filter(function (x) { return x && x[1] === 'A'; }).length;
+    return absent < 2;
+  }
   function tlAuto(tl) {
     var L = teamOf(tl), proc = procOf(L), meta = (G.db.processes[proc] || {}).meta || {};
-    var ac = L.filter(function (a) { return a.final != null && CATS_AC.indexOf(a.cat) >= 0; }).length;
+    // A+ to C % is calculated only on QUALIFIED agents: an agent is not qualified if the duty (roster) days are
+    // the absent days are 2 or more. Not-qualified agents are left out of both the count and the base.
+    var Q = L.filter(qualifiedAgent), nq = L.length - Q.length;
+    var ac = Q.filter(function (a) { return a.final != null && CATS_AC.indexOf(a.cat) >= 0; }).length;
     function pm(k, mul) { var xs = L.map(function (a) { var v = pv(a, k); return v == null ? null : v * mul; }); return { v: mean(xs), n: xs.filter(function (x) { return x != null; }).length }; }
     var sh = L.map(function (a) { var o = a.ort || {}; return o.pl == null && o.un == null ? null : ((o.pl || 0) + (o.un || 0)) * 100; });
     var TO = (G.db.tlOrt || {})[tl] || null;
     var sup = (meta.supSd || []).filter(function (x) { return norm(x.tl) === norm(tl) && /^valid$/i.test(x.v); });
     return {
       proc: proc, L: L, N: L.length, sup: sup,
-      act: { v: L.length ? ac / L.length * 100 : null, n: L.length, note: ac + ' of ' + L.length + ' agents are in A+ to C' },
+      act: { v: Q.length ? ac / Q.length * 100 : null, n: Q.length, note: ac + ' of ' + Q.length + ' qualified agents are in A+ to C' + (nq ? ' · ' + nq + ' not qualified (2+ absent days) left out' : '') },
       csat: pm('csat', 100), fcr: pm('fcr', 100), aht: pm('aht', 1), adh: TO && TO.adh != null ? { v: TO.adh * 100, n: L.length, note: 'from the ORT report (TL wise)' } : pm('adh', 100), ce: pm('ce', 100), dkb: pm('dkb', 100),
       shr: TO && TO.pl != null ? { v: ((TO.pl || 0) + (TO.un || 0)) * 100, n: L.length, note: 'from the ORT report (TL wise)' } : { v: mean(sh), n: sh.filter(function (x) { return x != null; }).length },
       supc: { v: sup.length, n: 1 }
@@ -288,7 +297,7 @@
   G.pages.tlkpi = async function (arg) {
     var role = G.user.role, tls = allTLs();
     if (role === 'supervisor') K.tl = myTl();
-    else { var want = decodeURIComponent(arg || ''); if (want === ALL) K.tl = ALL; else if (want && tls.some(function (t) { return t === want; })) K.tl = want; if (!K.tl || (K.tl !== ALL && tls.indexOf(K.tl) < 0)) K.tl = tls[0] || ''; }
+    else { var want = decodeURIComponent(arg || ''); if (want === ALL) K.tl = ALL; else if (want && tls.some(function (t) { return t === want; })) K.tl = want; else if (!want) K.tl = ALL; if (!K.tl || (K.tl !== ALL && tls.indexOf(K.tl) < 0)) K.tl = ALL; }
     await loadTk();
     var h = '<div class="page-title"><h2>Supervisor KPI</h2></div>';
     if (role === 'admin') {
@@ -363,8 +372,10 @@
     var role = G.user.role, list;
     if (role === 'admin' && !K.tlF && !K.tlFInit) { K.tlFInit = 1; K.tlF = ''; }
     list = agentChoices();
-    var want = decodeURIComponent(arg || ''); if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
-    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = list[0] ? list[0].eid : '';
+    var want = decodeURIComponent(arg || '');
+    if (want === ALL && role !== 'agent') K.eid = ALL; else if (want && list.some(function (a) { return a.eid === want; })) K.eid = want;
+    else if (!want && role === 'admin') K.eid = ALL;
+    if (!K.eid || (K.eid !== ALL && !list.some(function (a) { return a.eid === K.eid; }))) K.eid = (role === 'admin') ? ALL : (list[0] ? list[0].eid : '');
     var a = G.byEid[K.eid], h = '<div class="page-title"><h2>' + (role === 'agent' ? 'My KPI' : 'Agent KPI') + '</h2></div>';
     if (role !== 'agent') {
       h += '<div class="au-filter">';

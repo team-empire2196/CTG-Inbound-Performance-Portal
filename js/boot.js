@@ -68,8 +68,8 @@
         '<div class="w-stats">' + stat('Agents', L.length) + stat('Avg final', G.n2(avg)) + stat('Month', mon) + '</div>';
     }
     // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
-    var secs = kind === 'agent' || kind === 'sup' ? 5 : (user.photo ? 4 : 3);
-    html += '</div>' + (secs === 5 ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
+    var credit = kind === 'agent' || kind === 'sup' || user.role === 'mentor', secs = credit ? 7 : (user.photo ? 4 : 3);
+    html += '</div>' + (credit ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
     el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind) + (kind === 'exec' && user.photo ? ' w-photo' : ''); el.innerHTML = html; show('welcome');
     var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
     var stop = kind === 'creator' && !reduce ? sparks($('canvas:not(.fx-cv)', el)) : null, finished = false, timer;
@@ -98,11 +98,16 @@
   var SUPMODE = document.body.dataset.mode === 'supervisor';
   async function boot() {
     try { var th = localStorage.getItem('gx_theme'); G.setTheme(th || 'light'); } catch (e) { G.setTheme('light'); }
-    try { G.cfg = await G.fetchJson('config.json'); } catch (e) { G.cfg = {}; }
+    // config, month list and the (large) month data do not depend on each other: fetch them in parallel
+    var cfgP = G.fetchJson('config.json').catch(function () { return {}; });
+    var monthsP = G.fetchJson('data/months.json').catch(function () { return []; });
+    var dataP = G.loadMonth();
+    dataP.catch(function () {});
+    G.cfg = await cfgP;
     GxStore.init(G.cfg);
     try {
-      try { G.months = await G.fetchJson('data/months.json'); } catch (e) { G.months = []; }
-      await G.loadMonth();
+      G.months = await monthsP;
+      await dataP;
       if (!G.months.length) G.months = [{ key: G.db.month, label: G.db.month }];
     } catch (e) {
       show('login'); showErr('Data could not be loaded (' + e.message + '). Upload data/dashboard.json first.'); return;
@@ -125,7 +130,7 @@
         if (!isSup && n >= 1 && left > 0) msg += ' (' + left + ' attempt' + (left === 1 ? '' : 's') + ' left before a short lockout)';
         showErr(msg); return;
       }
-      GxAuth.loginOk(); GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
+      GxAuth.loginOk(); if (r.mustChange && window.GxPwd) { await GxPwd.forceChange(r, p); r.mustChange = false; } GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
     };
     // keep the session alive while the user is active (idle timeout is enforced by GxAuth.load)
     var lastTouch = 0;

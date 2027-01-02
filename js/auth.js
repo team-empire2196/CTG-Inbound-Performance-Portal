@@ -16,6 +16,7 @@
  */
 (function () {
   'use strict';
+  var SERVER_PWD = false;            // true = passwords checked on the Google Sheet (passwords tab). Turn on AFTER seedPasswords_() has run.
   var KDF_ITERS = 210000;            // PBKDF2-HMAC-SHA256 iterations (OWASP 2023 guidance for SHA-256)
   var SESSION_TTL = 8 * 3600 * 1000;  // absolute session lifetime
   var IDLE_TTL = 30 * 60 * 1000;     // idle timeout
@@ -79,6 +80,7 @@
     var u = normUser(user), p = String(pass || '');
     if (!u || !p || !subtle) return null;
     var i;
+    if (SERVER_PWD) return loginServer(u, p);
     for (i = 0; i < ADMINS.length; i++) {
       if (ADMINS[i].user === u && await check(ADMINS[i], u + ':' + p)) {
         return { role: 'admin', user: u, name: ADMINS[i].name, title: ADMINS[i].title, style: ADMINS[i].style, photo: ADMINS[i].photo };
@@ -92,13 +94,34 @@
     }
     return null;
   }
+  // Server-side password check (Google Sheet `passwords` tab, see apps-script/passwords.gs).
+  // Used only when SERVER_PWD is true. The password is hashed in the browser; the server compares digests.
+  async function loginServer(u, p) {
+    if (!window.GxPwd) return null;
+    var i, r;
+    for (i = 0; i < ADMINS.length; i++) {
+      if (ADMINS[i].user === u) {
+        r = await GxPwd.verify('admin', 'admin:' + u, p);
+        if (r) return { role: 'admin', user: u, name: ADMINS[i].name, title: ADMINS[i].title, style: ADMINS[i].style, photo: ADMINS[i].photo, mustChange: r.mustChange };
+        return null;
+      }
+    }
+    var eid = u.replace(/\s+/g, '');
+    if (/^\d+$/.test(eid)) {
+      r = await GxPwd.verify('agent', 'agent:' + eid, p);
+      if (r) return { role: 'agent', eid: eid, mustChange: r.mustChange };
+    }
+    return null;
+  }
   // supervisor login: name must be one of the team leaders (names = list from the data) + the common supervisor password
   // returns {role:'supervisor', name, key} | null     (key = the typed password, sent to the Google Script as supKey)
   async function loginSupervisor(user, pass, names) {
     var u = normUser(user), p = String(pass || '');
     if (!u || !p || !subtle) return null;
     var hit = (names || []).filter(function (n) { return normUser(n) === u; })[0];
-    if (!hit || !await check(SUP_COMMON, 'sup:' + p)) return null;
+    if (!hit) return null;
+    if (SERVER_PWD) { var rs = window.GxPwd ? await GxPwd.verify('sup', 'sup:' + normUser(hit), p) : null; return rs ? { role: 'supervisor', name: hit, key: p, mustChange: rs.mustChange } : null; }
+    if (!await check(SUP_COMMON, 'sup:' + p)) return null;
     return { role: 'supervisor', name: hit, key: p };
   }
 
@@ -108,7 +131,9 @@
     var u = normUser(user), p = String(pass || '');
     if (!u || !p || !subtle) return null;
     var hit = MENTORS.filter(function (n) { return normUser(n) === u; })[0];
-    if (!hit || !await check(MENTOR_COMMON, 'mentor:' + p)) return null;
+    if (!hit) return null;
+    if (SERVER_PWD) { var rm = window.GxPwd ? await GxPwd.verify('mentor', 'mentor:' + normUser(hit), p) : null; return rm ? { role: 'mentor', name: hit, key: p, mustChange: rm.mustChange } : null; }
+    if (!await check(MENTOR_COMMON, 'mentor:' + p)) return null;
     return { role: 'mentor', name: hit, key: p };
   }
 
