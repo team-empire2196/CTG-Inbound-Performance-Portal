@@ -191,7 +191,7 @@
     admin: [['overview', 'Overview', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Requests', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['audit', 'Audit Data', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['tlkpi','Supervisor KPI','M4 19V9m6 10V5m6 14v-7m5 7H3'], ['agkpi','Agent KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3'], ['learn','Learning Modality','M12 2a10 10 0 100 20 10 10 0 000-20zm-2 5l7 5-7 5V7z'], ['dtask', 'Daily Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4'], ['maudit', "Mentor's Audit", 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4']],
     supervisor: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['overview', 'Dashboard', 'M4 13h6V4H4zm10 7h6V4h-6zM4 20h6v-5H4z'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['requests', 'Request', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['tlkpi','Supervisor KPI','M4 19V9m6 10V5m6 14v-7m5 7H3'], ['agkpi','Agent KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3'], ['learn','Learning Modality','M12 2a10 10 0 100 20 10 10 0 000-20zm-2 5l7 5-7 5V7z'], ['dtl', 'Team Leader Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4']],
     agent: [['perf', 'My Performance', 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0'], ['callback', 'Callback Input', 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'], ['observe', 'Observation', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z'], ['require', 'Requirement', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['voice', 'Employee Voice', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5'], ['agkpi','My KPI','M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 5l2 2 3-3'], ['learn','Learning Modality','M12 2a10 10 0 100 20 10 10 0 000-20zm-2 5l7 5-7 5V7z']],
-    mentor: [['dmt', 'Mentor Daily Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4'], ['mdaily', 'Daily Audit Submit', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['mdash', 'Audit Dashboard', 'M4 19V9m6 10V5m6 14v-7m5 7H3'], ['myaudit', 'My Audit', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5']]
+    mentor: [['dmt', 'Mentor Daily Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4'], ['mdaily', 'Daily Audit Submit', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['mdash', 'Audit Dashboard', 'M4 19V9m6 10V5m6 14v-7m5 7H3']]
 
   };
   function route() {
@@ -200,21 +200,13 @@
   }
   function go(h) { if (location.hash === h) renderView(); else location.hash = h; }
   // an unknown/corrupt role falls back to the most restricted navigation (least privilege)
-  // Two supervisors get the admin's Mentor Task and Mentor's Audit pages in VIEW-ONLY mode.
-  // The Google Script (MA_VIEWERS in mentor_audit.gs) enforces this too; this list only shows the menu.
-  var MENTOR_VIEWERS = ['Sattazit Gosh', 'Shajjadul Rhythm'];
-  var VIEWER_NAV = [['dtask', 'Mentors Daily Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4'], ['maudit', 'Mentors Audit', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4']];
-  function normName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-  function isMentorViewer() { var u = G.user; return !!(u && u.role === 'supervisor' && MENTOR_VIEWERS.some(function (n) { return normName(n) === normName(u.name); })); }
-  function navOf(role) { return (role === 'supervisor' && isMentorViewer()) ? NAV.supervisor.concat(VIEWER_NAV) : NAV[role]; }
-  G.isMentorViewer = isMentorViewer;
   function roleOf() { return (G.user && G.user.role && NAV[G.user.role]) ? G.user.role : 'agent'; }
   function homeId() { var r = roleOf(); return r === 'admin' ? 'overview' : r === 'mentor' ? 'dmt' : 'perf'; }
   function allowed(id) {
     // team-wide pages ('t' = metric per team, 'tl' = one team) are for supervisor/admin only - agents must
     // never see other agents' names or numbers, not even through a hand-typed URL
     if (id === 'd') return true; if (id === 't') return roleOf() !== 'agent'; if (id === 'tl') return roleOf() !== 'agent';
-    return navOf(roleOf()).some(function (n) { return n[0] === id; });
+    return NAV[roleOf()].some(function (n) { return n[0] === id; });
   }
   // may the current user open this agent's full performance? (agents: only themselves)
   function canOpen(eid) {
@@ -231,8 +223,8 @@
   /* ---------- shell ---------- */
   function buildShell() {
     var role = roleOf(), admin = role === 'admin', app = $('#app');
-    var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Dashboard': 'Dashboard', 'Requirement': 'Roster', 'Audit Data': 'Audit', 'Supervisor KPI': 'TL KPI', 'Agent KPI': 'Ag KPI', 'Learning Modality': 'Learn', 'Daily Audit Submit': 'Submit', 'Audit Dashboard': 'Dash', "Mentor's Audit": 'Mentor Audit', 'My Audit': 'My Audit', 'Mentors Daily Task': 'Mentor Task', 'Mentors Audit': 'Mentor Audit' };
-    var navHtml = navOf(role).map(function (n, i) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '" style="--i:' + i + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span class="sh">' + (SHORT[n[1]] || n[1]) + '</span><span class="fl">' + n[1] + '</span></a>'; }).join('') + '<div class="nav-ver">Genex CTG &middot; ' + (G.VERSION || '') + '</div>';
+    var SHORT = { 'My Performance': 'Perform', 'Callback Input': 'Callback', 'Observation': 'Observe', 'Employee Voice': 'Voice', 'Dashboard': 'Dashboard', 'Requirement': 'Roster', 'Audit Data': 'Audit', 'Supervisor KPI': 'TL KPI', 'Agent KPI': 'Ag KPI', 'Learning Modality': 'Learn', 'Daily Audit Submit': 'Submit', 'Audit Dashboard': 'Dash', "Mentor's Audit": 'Mentor Audit' };
+    var navHtml = NAV[role].map(function (n, i) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" aria-label="' + n[1] + '" style="--i:' + i + '"><svg viewBox="0 0 24 24"><path d="' + n[2] + '"/></svg><span class="sh">' + (SHORT[n[1]] || n[1]) + '</span><span class="fl">' + n[1] + '</span></a>'; }).join('') + '<div class="nav-ver">Genex CTG &middot; ' + (G.VERSION || '') + '</div>';
     app.innerHTML =
       '<div class="topbar"></div><header class="hd"><div class="hd-r1">' +
       '<button class="icon-btn logout" id="btnLogout" title="Log out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl">Logout</span></button>' +
@@ -783,118 +775,8 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v57';
+  G.VERSION = 'v53';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
-})();
-
-/* ---------- v52: searchable dropdowns (admin + supervisor) ----------
- * Every long dropdown (Team Leader, Agent, team member, KPI agent, etc.) gets a search box above it.
- * Type part of a name or an Employee ID (or any text in the option) to filter; pick a row to set the
- * original <select>, which keeps its own change handler. Native select stays in the DOM (hidden). */
-(function () {
-  'use strict';
-  var ALWAYS = { selTL: 1, selAgent: 1 };   // admin header boxes
-  var MIN_OPTS = 8;                          // other selects need at least this many options
-  var MAX_SHOWN = 80;
-  function roleOK() { var u = window.GX && GX.user; return !!(u && (u.role === 'admin' || u.role === 'supervisor')); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
-  function eligible(sel) {
-    if (sel.hasAttribute('data-sx-on') || sel.multiple || sel.hasAttribute('data-nosearch')) return false;
-    if (sel.id === 'selMonth' || sel.closest('form,td,th')) return false;
-    if (ALWAYS[sel.id]) return true;
-    return sel.options.length >= MIN_OPTS;
-  }
-  function selText(sel) { var o = sel.options[sel.selectedIndex]; return o && o.value !== '' ? o.text : ''; }
-
-  function enhance(sel) {
-    var wrap = document.createElement('div'); wrap.className = 'sx';
-    var label = sel.getAttribute('aria-label') || 'list';
-    var input = document.createElement('input');
-    input.type = 'search'; input.autocomplete = 'off'; input.spellcheck = false;
-    input.placeholder = 'Search ' + label.toLowerCase() + ' (name or ID)…';
-    input.setAttribute('aria-label', 'Search ' + label);
-    var ul = document.createElement('ul'); ul.className = 'sx-list'; ul.setAttribute('role', 'listbox');
-    wrap.appendChild(input); wrap.appendChild(ul);
-    sel.parentNode.insertBefore(wrap, sel);
-    sel.setAttribute('data-sx-on', '1');
-    sel._sx = { input: input, ul: ul, wrap: wrap, act: -1, idx: [] };
-
-    function close() { ul.classList.remove('open'); sel._sx.act = -1; }
-    function render(q) {
-      var qq = norm(q), html = '', n = 0, idx = [];
-      for (var i = 0; i < sel.options.length; i++) {
-        var o = sel.options[i];
-        if (o.value === '') continue;
-        if (qq && norm(o.text + ' ' + o.value).indexOf(qq) < 0) continue;
-        if (n >= MAX_SHOWN) break;
-        idx.push(i);
-        html += '<li role="option" data-i="' + idx.length + '">' + esc(o.text) + '</li>';
-        n++;
-      }
-      sel._sx.idx = idx;
-      ul.innerHTML = html || '<li class="sx-none">No match</li>';
-      sel._sx.act = -1;
-      ul.classList.add('open');
-    }
-    function pick(k) {
-      var i = sel._sx.idx[k];
-      if (i == null) return;
-      sel.selectedIndex = i;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      close();
-      input.value = selText(sel);
-      input.blur();
-    }
-    function mark(k) {
-      var lis = ul.querySelectorAll('li[data-i]');
-      for (var j = 0; j < lis.length; j++) lis[j].classList.toggle('on', j === k);
-      if (lis[k] && lis[k].scrollIntoView) lis[k].scrollIntoView({ block: 'nearest' });
-      sel._sx.act = k;
-    }
-    input.addEventListener('focus', function () { input.select(); render(''); });
-    input.addEventListener('input', function () { render(input.value); });
-    input.addEventListener('blur', function () { setTimeout(function () { close(); input.value = selText(sel); }, 150); });
-    input.addEventListener('keydown', function (e) {
-      var n = sel._sx.idx.length, a = sel._sx.act;
-      if (e.key === 'ArrowDown') { e.preventDefault(); mark(n ? (a + 1) % n : -1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); mark(n ? (a <= 0 ? n - 1 : a - 1) : -1); }
-      else if (e.key === 'Enter') { e.preventDefault(); pick(a >= 0 ? a : 0); }
-      else if (e.key === 'Escape') { close(); input.value = selText(sel); input.blur(); }
-    });
-    ul.addEventListener('mousedown', function (e) {
-      var li = e.target.closest('li[data-i]'); if (!li) return;
-      e.preventDefault(); pick(+li.getAttribute('data-i') - 1);
-    });
-  }
-
-  function refresh() {
-    var sels = document.querySelectorAll('select[data-sx-on]');
-    for (var i = 0; i < sels.length; i++) {
-      var s = sels[i], x = s._sx;
-      if (!x || !x.wrap.parentNode) continue;
-      if (document.activeElement !== x.input) x.input.value = selText(s);
-    }
-  }
-  function scan() {
-    if (!roleOK()) return;
-    var all = document.querySelectorAll('select');
-    for (var i = 0; i < all.length; i++) if (eligible(all[i])) enhance(all[i]);
-    refresh();
-  }
-
-  var pending = false;
-  function queue() {
-    if (pending) return;
-    pending = true;
-    (window.requestAnimationFrame || setTimeout)(function () { pending = false; scan(); });
-  }
-  function start() {
-    queue();
-    if (window.MutationObserver) new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('change', queue, true);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
