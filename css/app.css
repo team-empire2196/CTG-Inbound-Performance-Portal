@@ -698,23 +698,14 @@ nav a.on svg,nav a.active svg,.bnav a.on svg{animation:navBob 2.2s ease-in-out i
 }
 @media(min-width:900px) and (prefers-reduced-motion:reduce){.nav,.nav::before,.nav a.on svg{animation:none!important}}
 
-/* v52: searchable dropdowns (admin + supervisor). Native select stays hidden, the search box replaces it. */
-.sx{position:relative;flex:1 1 150px;min-width:0;display:block}
-.sx input[type=search]{width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;min-height:38px;outline:none}
-.sx input[type=search]:focus{border-color:var(--p5);box-shadow:0 0 0 3px rgba(125,58,148,.18)}
-.hd .sx input[type=search]{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:9px;min-height:36px;font-size:13.5px}
-.hd .sx input[type=search]::placeholder{color:rgba(255,255,255,.75)}
-.hd .sx-list{color:var(--ink)}
-.sx-list{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:300px;overflow-y:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);z-index:80;display:none}
-.sx-list.open{display:block}
-.sx-list li{padding:9px 10px;border-radius:7px;cursor:pointer;font-size:14px;line-height:1.3}
-.sx-list li:hover,.sx-list li.on{background:rgba(125,58,148,.14)}
-.sx-list .sx-none{cursor:default;opacity:.7;font-size:13px}
-select[data-sx-on]{display:none!important}
+/* v54: large agent photo on the welcome screen - whole picture, nothing cropped */
+.wp-fig.wp-agent{width:min(90vw,calc(46vh * var(--r)),640px);width:min(90vw,calc(46dvh * var(--r)),640px);height:auto;aspect-ratio:var(--r)}
+@media(max-height:700px){.wp-fig.wp-agent{width:min(90vw,calc(34vh * var(--r)));width:min(90vw,calc(34dvh * var(--r)));height:auto}}
+.w-photo.w-agent .w-box{flex:0 0 auto;gap:6px}.w-photo.w-agent .w-credit{position:relative;bottom:auto;flex:0 0 auto;margin-top:10px}
 
-/* v54: view-only Mentor's Audit for two supervisors (no target editing) + mentor "My Audit" briefing cards */
-body.ma-viewer .ma-tgt{display:none!important}
-.ma-brief{margin:10px 0}
-.ma-brief-h{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:4px}
-.ma-brief-l{margin:6px 0 8px 18px;padding:0}
-.ma-brief-l li{margin:3px 0;line-height:1.35}
+/* v55: personal welcome (photo + greeting only) */
+.w-solo.welcome{padding:10px 10px 14px}
+.w-solo.welcome .w-box{max-width:900px;width:100%;gap:4px;padding:0}
+.w-solo .wp-stage{padding:0 0 6px}
+.w-solo .wp-fig.wp-agent{width:min(94vw,calc(78vh * var(--r)),860px);width:min(94vw,calc(78dvh * var(--r)),860px);height:auto}
+.w-solo .w-hi{margin:0;font-size:clamp(16px,4.6vw,24px);font-weight:600;text-align:center}

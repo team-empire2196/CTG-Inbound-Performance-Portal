@@ -15,6 +15,16 @@
   }
   function show(id) { ['login', 'welcome'].forEach(function (x) { $('#' + x).hidden = x !== id; }); $('#app').hidden = id !== 'app'; }
 
+  /* ---- welcome photos: assets/photos/<EID>_<n>.jpg. Value = width/height of photo 1, 2, 3 ... ---- */
+  var PHOTOS = {"20307666":[1.0],"20308242":[0.676],"20308468":[0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75],"20308582":[1.0],"20308668":[1.0],"20308880":[1.0],"20308894":[1.0],"20308896":[1.0],"20308978":[1.0],"20309123":[0.562],"20309286":[1.113],"20309402":[1.0],"20309403":[1.0],"20309628":[1.0],"20309669":[1.0],"20309676":[0.75],"20309748":[1.0],"20309751":[1.0],"20309752":[1.0],"20309865":[1.0],"20309940":[1.0]};
+  // each login shows the next photo in number order (remembered on this device)
+  function nextPhoto(eid) {
+    var L = PHOTOS[eid]; if (!L) return null;
+    var k = 'gx_photo_' + eid, i = 0;
+    try { i = (parseInt(localStorage.getItem(k), 10) || 0) % L.length; localStorage.setItem(k, String(i + 1)); } catch (e) { }
+    return { src: 'assets/photos/' + eid + '_' + (i + 1) + '.jpg?v=55', r: L[i] };
+  }
+
   /* ---- 3 second welcome. Three looks: agent / executive (CTG Genex) / creator (Niloy) ---- */
   function letters(str, t0) {
     var i = 0;
@@ -44,9 +54,12 @@
     var avg = reg.length ? reg.reduce(function (s, x) { return s + x.final; }, 0) / reg.length : 0, mon = G.monthLabel(G.db.month).split(' ')[0];
     function stat(l, v) { return '<div><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
     var cn = G.cfg.creditName || 'Md Ariful Mowla Neloy', cr = G.cfg.creditRole || 'Senior Executive';
+    var ph = kind === 'agent' ? nextPhoto(user.eid) : null;
     var html = '<div class="w-fx" aria-hidden="true">' + (kind === 'creator' ? '<canvas></canvas><i class="w-flare"></i>' : '<i class="w-ring"></i><i class="w-ring"></i><i class="w-ring"></i>') + '</div><div class="w-box">';
     if (kind === 'agent') {
-      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex"><div class="w-ava"><b>' + esc(G.initials(a.name)) + '</b></div><div class="w-eyebrow">Welcome to</div>' +
+      html += '<img class="w-logo" src="assets/genex-logo-white.png" alt="Genex">' +
+        (ph ? '<div class="wp-stage"><i class="wp-halo"></i><i class="wp-ring"></i><div class="wp-fig wp-agent" style="--r:' + ph.r + '"><img src="' + ph.src + '" alt="' + esc(a.name) + '"><i class="wp-shine"></i></div></div>'
+          : '<div class="w-ava"><b>' + esc(G.initials(a.name)) + '</b></div>') + '<div class="w-eyebrow">Welcome to</div>' +
         '<h2 class="w-name">' + letters(a.name, .55) + '</h2><p class="w-greet">' + esc(g[0]) + ' · ' + esc(g[1]) + '</p>' +
         '<div class="w-stats">' + stat('Final score', G.n2(a.final)) + stat('Category', a.cat || '–') + stat('Month', mon) + '</div>';
     } else if (kind === 'sup') {
@@ -69,8 +82,14 @@
     }
     // agents and supervisors: 5 seconds + the "This Portal Made By" credit; the two admin logins: 3 seconds, no credit
     var credit = kind === 'agent' || kind === 'sup' || user.role === 'mentor', secs = credit ? 7 : (user.photo ? 4 : 3);
+    var solo = kind === 'agent' && user.eid === '20308468' && ph;
+    if (solo) {
+      credit = false; secs = 7;
+      html = '<div class="w-box"><div class="wp-stage"><i class="wp-halo"></i><div class="wp-fig wp-agent" style="--r:' + ph.r + '"><img src="' + ph.src + '" alt="Farjana"><i class="wp-shine"></i></div></div>' +
+        '<h2 class="w-name">' + letters('Hiiii !! Farjana,', .5) + '</h2><p class="w-hi">Have a Good Day.</p><p class="w-hi">Welcome to Genex Inbound Portal.</p>';
+    }
     html += '</div>' + (credit ? '<div class="w-credit"><em>This Portal Made By</em><b>' + esc(cn) + '</b><span>' + esc(cr) + '</span></div>' : '') + '<div class="w-bar"><i style="animation-duration:' + secs + 's"></i></div>';
-    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind) + (kind === 'exec' && user.photo ? ' w-photo' : ''); el.innerHTML = html; show('welcome');
+    el.className = 'welcome w-' + (kind === 'sup' ? 'agent' : kind) + ((kind === 'exec' && user.photo) || ph ? ' w-photo' : ''); el.innerHTML = html; if (solo) el.classList.add('w-solo'); show('welcome');
     var fxw = G.fx ? G.fx.mount(el, 'rise', { dark: true }) : null;
     var stop = kind === 'creator' && !reduce ? sparks($('canvas:not(.fx-cv)', el)) : null, finished = false, timer;
     function fin() { if (finished) return; finished = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function () { if (stop) stop(); el.innerHTML = ''; done(); }, reduce ? 0 : 380); }
@@ -98,16 +117,11 @@
   var SUPMODE = document.body.dataset.mode === 'supervisor';
   async function boot() {
     try { var th = localStorage.getItem('gx_theme'); G.setTheme(th || 'light'); } catch (e) { G.setTheme('light'); }
-    // config, month list and the (large) month data do not depend on each other: fetch them in parallel
-    var cfgP = G.fetchJson('config.json').catch(function () { return {}; });
-    var monthsP = G.fetchJson('data/months.json').catch(function () { return []; });
-    var dataP = G.loadMonth();
-    dataP.catch(function () {});
-    G.cfg = await cfgP;
+    try { G.cfg = await G.fetchJson('config.json'); } catch (e) { G.cfg = {}; }
     GxStore.init(G.cfg);
     try {
-      G.months = await monthsP;
-      await dataP;
+      try { G.months = await G.fetchJson('data/months.json'); } catch (e) { G.months = []; }
+      await G.loadMonth();
       if (!G.months.length) G.months = [{ key: G.db.month, label: G.db.month }];
     } catch (e) {
       show('login'); showErr('Data could not be loaded (' + e.message + '). Upload data/dashboard.json first.'); return;

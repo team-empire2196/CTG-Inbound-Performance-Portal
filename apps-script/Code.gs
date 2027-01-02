@@ -453,15 +453,12 @@ function dtList_(req, who, cfg) {
   var type = clean_(f.type);
   var mineType = who.role === 'mentor' ? 'mentor' : 'tl';
   var me = norm_(who.name);
-  // MA_VIEWERS (mentor_audit.gs): these supervisors may read every MENTOR sheet, view only
-  var viewer = who.role === 'tl' && maViewerName_(who.name);
   var sh = getSheet_(cfg);
   var all = readRows_(sh, cfg);
   var rows = [];
   for (var i = 0; i < all.length; i++) {
     var o = all[i].obj;
-    if (viewer && o.type === 'mentor') { /* read-only view of mentor sheets */ }
-    else if (who.role !== 'admin' && (o.type !== mineType || norm_(o.name) !== me)) continue;
+    if (who.role !== 'admin' && (o.type !== mineType || norm_(o.name) !== me)) continue;
     if (date && String(o.date) !== date) continue;
     if (type && String(o.type) !== type) continue;
     rows.push(dtOut_(o));
