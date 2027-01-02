@@ -117,11 +117,16 @@
   var SUPMODE = document.body.dataset.mode === 'supervisor';
   async function boot() {
     try { var th = localStorage.getItem('gx_theme'); G.setTheme(th || 'light'); } catch (e) { G.setTheme('light'); }
-    try { G.cfg = await G.fetchJson('config.json'); } catch (e) { G.cfg = {}; }
+    // config, month list and the (large) month data do not depend on each other: fetch them in parallel
+    var cfgP = G.fetchJson('config.json').catch(function () { return {}; });
+    var monthsP = G.fetchJson('data/months.json').catch(function () { return []; });
+    var dataP = G.loadMonth();
+    dataP.catch(function () {});
+    G.cfg = await cfgP;
     GxStore.init(G.cfg);
     try {
-      try { G.months = await G.fetchJson('data/months.json'); } catch (e) { G.months = []; }
-      await G.loadMonth();
+      G.months = await monthsP;
+      await dataP;
       if (!G.months.length) G.months = [{ key: G.db.month, label: G.db.month }];
     } catch (e) {
       show('login'); showErr('Data could not be loaded (' + e.message + '). Upload data/dashboard.json first.'); return;
