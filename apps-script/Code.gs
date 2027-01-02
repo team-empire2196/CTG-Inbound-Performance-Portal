@@ -175,6 +175,9 @@ function doPost(e) {
     // Mentor Audit (mentor_audit.gs). Returns null for every non-mentor-audit request, so the existing kinds are unaffected.
     var ma = maAudit_(req);
     if (ma) return maJson_(ma);
+    // Password actions (passwords.gs). Returns null for every non-pwd_ request.
+    var pw = pwdRoute_(req);
+    if (pw) return out_(pw);
     result = handle_(req);
   } catch (err2) {
     result = fail_('Server error: ' + (err2 && err2.message ? err2.message : String(err2)));

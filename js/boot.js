@@ -149,7 +149,7 @@
         if (!isSup && n >= 1 && left > 0) msg += ' (' + left + ' attempt' + (left === 1 ? '' : 's') + ' left before a short lockout)';
         showErr(msg); return;
       }
-      GxAuth.loginOk(); GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
+      GxAuth.loginOk(); if (r.mustChange && window.GxPwd) { await GxPwd.forceChange(r, p); r.mustChange = false; } GxAuth.save(r); $('#lgPass').value = ''; location.hash = ''; enter(r, true);
     };
     // keep the session alive while the user is active (idle timeout is enforced by GxAuth.load)
     var lastTouch = 0;

@@ -194,6 +194,8 @@
     mentor: [['dmt', 'Mentor Daily Task', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4'], ['mdaily', 'Daily Audit Submit', 'M9 3h6l1 2h3v16H5V5h3zM9 12l2 2 4-4'], ['mdash', 'Audit Dashboard', 'M4 19V9m6 10V5m6 14v-7m5 7H3'], ['myaudit', 'My Audit', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5']]
 
   };
+  // Password page (js/pwd.js): every role can change its own password; admin also resets others (admin-only section)
+  Object.keys(NAV).forEach(function (r) { NAV[r].push(['pwd', 'Password', 'M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z']); });
   function route() {
     var h = (location.hash || '').replace(/^#\/?/, ''), p = h.split('/');
     return { id: p[0] || '', arg: p.slice(1).join('/') };
@@ -783,7 +785,7 @@
   }
 
   /* ---------- exports for other files ---------- */
-  G.VERSION = 'v58';
+  G.VERSION = 'v59';
   Object.assign(G, { myTl: myTl, isOjt: isOjt, teamOf: teamOf, $: $, $$: $$, esc: esc, pct: pct, n2: n2, toast: toast, modal: modal, closeModal: closeModal, go: go, cur: cur, agentsFor: agentsFor, localDay: localDay, dshort: dshort, dlong: dlong, av: av, initials: initials, monthLabel: monthLabel,
     renderView: renderView, buildShell: buildShell, loadMonth: loadMonth, useDb: useDb, setTheme: setTheme, isOjt: isOjt, table: table, fetchJson: fetchJson, route: route, homeId: homeId, countUp: countUp,
     norm: norm, supNames: supNames, tlList: tlList, teamOf: teamOf, SUPERVISORS: SUPERVISORS, enc: enc, callItem: callItem, agentLink: agentLink, stats: stats, back: back, sum: sum, mean: mean, validSd: validSd, lagSec: lagSec, ebSec: ebSec, rtcPct: rtcPct, fh: fh, syncHeader: syncHeader });
