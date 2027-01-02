@@ -718,3 +718,14 @@ body.ma-viewer .ma-tgt{display:none!important}
 .ma-brief-h{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:4px}
 .ma-brief-l{margin:6px 0 8px 18px;padding:0}
 .ma-brief-l li{margin:3px 0;line-height:1.35}
+
+/* v54: large agent photo on the welcome screen - whole picture, nothing cropped */
+.wp-fig.wp-agent{width:min(90vw,calc(46vh * var(--r)),640px);width:min(90vw,calc(46dvh * var(--r)),640px);height:auto;aspect-ratio:var(--r)}
+@media(max-height:700px){.wp-fig.wp-agent{width:min(90vw,calc(34vh * var(--r)));width:min(90vw,calc(34dvh * var(--r)));height:auto}}
+.w-photo.w-agent .w-box{flex:0 0 auto;gap:6px}.w-photo.w-agent .w-credit{position:relative;bottom:auto;flex:0 0 auto;margin-top:10px}
+/* v55: personal welcome (photo + greeting only) */
+.w-solo.welcome{padding:10px 10px 14px}
+.w-solo.welcome .w-box{max-width:900px;width:100%;gap:4px;padding:0}
+.w-solo .wp-stage{padding:0 0 6px}
+.w-solo .wp-fig.wp-agent{width:min(94vw,calc(78vh * var(--r)),860px);width:min(94vw,calc(78dvh * var(--r)),860px);height:auto}
+.w-solo .w-hi{margin:0;font-size:clamp(16px,4.6vw,24px);font-weight:600;text-align:center}
