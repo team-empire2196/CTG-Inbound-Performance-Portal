@@ -50,6 +50,12 @@ function pwdSheet_() {
 
 // All rows as objects, plus the sheet row number (1-based, header = 1).
 function pwdRows_() {
+  var rows = pwdReadRows_();
+  if (rows.length === 0) { seedPasswords_(); rows = pwdReadRows_(); } // first use: seed automatically, no manual Run needed
+  return rows;
+}
+
+function pwdReadRows_() {
   var sh = pwdSheet_();
   var last = sh.getLastRow();
   if (last < 2) return [];
@@ -138,11 +144,12 @@ function pwdWrite_(rows, key, role, v) {
   else sh.appendRow(vals);
 }
 
-// ONE-TIME seed from js/auth.js (current hashes). Run from the editor. Skips rows that already exist.
+// ONE-TIME seed from js/auth.js (current hashes). Runs automatically on first use when the sheet has no rows,
+// and can also be run from the editor. Skips rows that already exist.
 function seedPasswords_() {
   var sh = pwdSheet_();
   var have = {};
-  pwdRows_().forEach(function (r) { have[String(r.key)] = true; });
+  pwdReadRows_().forEach(function (r) { have[String(r.key)] = true; });
   var seeds = [
     // legacy unsalted SHA-256 of 'niloy:' + password (admin)
     { key: 'admin:niloy', role: 'admin', alg: 'sha', s: '', i: 0, pre: 'niloy:', legacy: '334dc3472b4c678986f9245ee974f6ba11483a41dcfe8d0ee4e6f6a38c69e2c3' },
