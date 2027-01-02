@@ -25,7 +25,8 @@
   function procOf(L) { var m = {}; L.forEach(function (a) { m[a.process] = (m[a.process] || 0) + 1; }); return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; })[0] || 'Mass'; }
   function pv(a, k) { return a.p && a.p[k] && a.p[k].v != null && isFinite(a.p[k].v) ? a.p[k].v : null; }
   // values calculated from the raw-sheet data (agent-wise value, then the average of the team)
-  // Supervisor KPI qualification: at least 15 duty (roster) days AND fewer than 2 absent days in the month
+  // Supervisor KPI qualification: an agent is NOT qualified with fewer than 15 duty (roster) days or 2+ absent days.
+  // Only the TL KPI A+ to C % uses this rule; Agent KPI and the other A–C views are unchanged.
   function qualifiedAgent(a) {
     var duty = a.roster != null ? +a.roster : (a.dk || []).length;
     var absent = a.absent != null ? +a.absent : (a.dk || []).filter(function (x) { return x && x[1] === 'A'; }).length;
