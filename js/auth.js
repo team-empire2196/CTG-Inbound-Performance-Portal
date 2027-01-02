@@ -16,7 +16,7 @@
  */
 (function () {
   'use strict';
-  var SERVER_PWD = false;            // true = passwords checked on the Google Sheet (passwords tab). Turn on AFTER seedPasswords_() has run.
+  var SERVER_PWD = true;             // true = passwords checked on the Google Sheet (passwords tab). Turn on AFTER seedPasswords_() has run.
   var KDF_ITERS = 210000;            // PBKDF2-HMAC-SHA256 iterations (OWASP 2023 guidance for SHA-256)
   var SESSION_TTL = 8 * 3600 * 1000;  // absolute session lifetime
   var IDLE_TTL = 30 * 60 * 1000;     // idle timeout
